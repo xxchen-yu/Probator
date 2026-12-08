@@ -138,7 +138,7 @@ DEFAULT_CONFIG = {
             "chat_path": "/api/v1/chat",
             "health_path": "/health",
             "timeout": 120,
-            "headers": {"X-API-Key": "ytest-secret-key"},
+            "headers": {"X-API-Key": ""},
             "request_template": {
                 "message": "{message}",
                 "session_id": "{session_id}",
@@ -217,9 +217,23 @@ def list_case_files():
     return out
 
 
+def _case_path(name):
+    """用例文件名归一化：只允许落在 cases/ 目录里的 .json。
+
+    POST /api/cases 的 file 来自请求体，直接拼路径会被 "../config.json" 穿越到
+    平台配置上（覆盖前还会先备份）。这里统一剥掉目录部分并强制 .json 后缀。
+    """
+    name = os.path.basename(str(name or DEFAULT_CASE_FILE).replace("\\", "/"))
+    if not name:
+        name = DEFAULT_CASE_FILE
+    if not name.endswith(".json"):
+        name += ".json"
+    return os.path.join(CASES_DIR, name)
+
+
 def load_cases(name=DEFAULT_CASE_FILE):
     """用例集支持两种顶层结构：裸数组，或 {name, description, cases:[...]}。"""
-    path = os.path.join(CASES_DIR, name)
+    path = _case_path(name)
     data = _read_json(path, [])
     if isinstance(data, dict):
         data = data.get("cases") or []
@@ -227,7 +241,7 @@ def load_cases(name=DEFAULT_CASE_FILE):
 
 
 def save_cases(cases, name=DEFAULT_CASE_FILE):
-    path = os.path.join(CASES_DIR, name)
+    path = _case_path(name)
     if os.path.exists(path):
         shutil.copyfile(path, path + ".bak")
     _write_json(path, cases)
@@ -464,6 +478,25 @@ def iter_runs(limit=None):
             yield run
 
 
+def is_usable_baseline(run):
+    """跑批是否能当基线：目标当时必须可达、且确实跑了用例。
+
+    否则一次「连接被拒绝」的空跑会被自动选成基线，下一轮就显示
+    「修复 N 条」，diff 结论完全是噪声。
+    """
+    if not isinstance(run, dict):
+        return False
+    health = run.get("health") or {}
+    if health and health.get("reachable") is False:
+        return False
+    summary = run.get("summary") or {}
+    try:
+        total = int(summary.get("total") or len(run.get("results") or []))
+    except (TypeError, ValueError):
+        total = 0
+    return total > 0
+
+
 def find_previous_run(target_id, case_file=None, exclude_run_id=None, before_run_id=None):
     """找同目标、同用例集的最近一次**更早**运行，作为回归基线。
 
@@ -480,6 +513,8 @@ def find_previous_run(target_id, case_file=None, exclude_run_id=None, before_run
         if target_id and target.get("id") != target_id:
             continue
         if case_file and run.get("case_file") != case_file:
+            continue
+        if not is_usable_baseline(run):
             continue
         return run
     return None

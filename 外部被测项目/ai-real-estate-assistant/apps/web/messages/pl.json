@@ -1,0 +1,1011 @@
+{
+  "admin": {
+    "dataSources": {
+      "title": "Źródła danych",
+      "description": "Zarządzaj zewnętrznymi źródłami danych i integracjami.",
+      "status": {
+        "connected": "Połączono",
+        "disconnected": "Rozłączono",
+        "error": "Błąd"
+      },
+      "lastSync": "Ostatnia synchronizacja",
+      "syncNow": "Synchronizuj teraz",
+      "configure": "Konfiguruj"
+    }
+  },
+  "agents": {
+    "title": "Find an Agent",
+    "subtitle": "Connect with professional real estate agents",
+    "noAgents": "No agents found",
+    "noAgentsDescription": "Try adjusting your filters or search criteria",
+    "verified": "Verified",
+    "rating": "{rating} rating",
+    "reviews": "{count} reviews",
+    "sales": "{count} sales",
+    "rentals": "{count} rentals",
+    "specialties": "Specialties",
+    "serviceAreas": "Service Areas",
+    "languages": "Languages",
+    "contact": "Contact Agent",
+    "scheduleViewing": "Schedule Viewing",
+    "viewProfile": "View Profile",
+    "filters": {
+      "title": "Filters",
+      "city": "City",
+      "specialty": "Specialty",
+      "minRating": "Minimum Rating",
+      "sortBy": "Sort By",
+      "rating": "Rating",
+      "listings": "Number of Listings",
+      "reviews": "Number of Reviews",
+      "clear": "Clear Filters"
+    },
+    "profile": {
+      "title": "Agent Profile",
+      "about": "About",
+      "listings": "Active Listings",
+      "contactInfo": "Contact Information",
+      "office": "Office",
+      "phone": "Phone",
+      "email": "Email",
+      "license": "License",
+      "agency": "Agency",
+      "noListings": "No active listings"
+    },
+    "contactForm": {
+      "title": "Contact {name}",
+      "name": "Your Name",
+      "email": "Your Email",
+      "phone": "Your Phone",
+      "inquiryType": "Inquiry Type",
+      "general": "General Inquiry",
+      "property": "Property Inquiry",
+      "financing": "Financing Options",
+      "viewing": "Schedule Viewing",
+      "message": "Message",
+      "messagePlaceholder": "Tell us how we can help you...",
+      "submit": "Send Message",
+      "success": "Message sent successfully!",
+      "successDescription": "The agent will get back to you soon."
+    },
+    "viewingForm": {
+      "title": "Schedule a Viewing",
+      "selectDate": "Select Date",
+      "selectTime": "Select Time",
+      "duration": "Duration (minutes)",
+      "notes": "Notes",
+      "notesPlaceholder": "Any special requests or questions?",
+      "submit": "Request Viewing",
+      "success": "Viewing request sent!",
+      "successDescription": "The agent will confirm your appointment soon."
+    },
+    "inquiries": {
+      "title": "Inquiries",
+      "noInquiries": "No inquiries yet",
+      "status": {
+        "new": "New",
+        "read": "Read",
+        "responded": "Responded",
+        "closed": "Closed"
+      }
+    },
+    "appointments": {
+      "title": "Appointments",
+      "noAppointments": "No appointments scheduled",
+      "status": {
+        "requested": "Requested",
+        "confirmed": "Confirmed",
+        "cancelled": "Cancelled",
+        "completed": "Completed"
+      }
+    }
+  },
+  "auth": {
+    "signIn": "Zaloguj się",
+    "signUp": "Zarejestruj się",
+    "signOut": "Wyloguj się",
+    "profile": "Profil",
+    "settings": "Ustawienia",
+    "user": "Użytkownik",
+    "login": {
+      "title": "Witaj ponownie",
+      "description": "Wprowadź swój email, aby zalogować się do konta",
+      "emailLabel": "Email",
+      "emailPlaceholder": "nazwa@przyklad.pl",
+      "passwordLabel": "Hasło",
+      "forgotPassword": "Zapomniałeś hasła?",
+      "noAccount": "Nie masz konta?",
+      "submit": "Zaloguj się",
+      "signUp": "Zarejestruj się",
+      "orContinueWith": "Lub kontynuuj przez",
+      "or": "lub",
+      "continueAsGuest": "Wypróbuj bez konta",
+      "tryDemo": "Wypróbaj Demo — bez konta"
+    },
+    "register": {
+      "title": "Utwórz konto",
+      "description": "Wprowadź swoje dane, aby rozpocząć",
+      "fullNameLabel": "Imię i nazwisko",
+      "emailLabel": "Email",
+      "passwordLabel": "Hasło",
+      "confirmPasswordLabel": "Potwierdź hasło",
+      "haveAccount": "Masz już konto?",
+      "submit": "Utwórz konto"
+    },
+    "forgotPassword": {
+      "title": "Zapomniałeś hasła?",
+      "description": "Wprowadź swój email, a wyślemy Ci link do resetowania",
+      "emailLabel": "Email",
+      "submit": "Wyślij link resetujący",
+      "backToLogin": "Wróć do logowania",
+      "checkEmail": "Sprawdź swoją skrzynkę",
+      "resetSent": "Wysłaliśmy link do resetowania hasła na Twój adres email."
+    },
+    "resetPassword": {
+      "title": "Resetuj hasło",
+      "description": "Wprowadź nowe hasło",
+      "newPasswordLabel": "Nowe hasło",
+      "confirmPasswordLabel": "Potwierdź nowe hasło",
+      "submit": "Resetuj hasło",
+      "success": "Hasło zostało zresetowane"
+    },
+    "verifyEmail": {
+      "title": "Zweryfikuj swój email",
+      "description": "Wysłaliśmy link weryfikacyjny na Twój email",
+      "checkInbox": "Sprawdź swoją skrzynkę i kliknij link weryfikacyjny.",
+      "resend": "Wyślij ponownie email weryfikacyjny",
+      "verified": "Email został zweryfikowany",
+      "loading": "Loading..."
+    },
+    "errors": {
+      "invalidCredentials": "Nieprawidłowy email lub hasło",
+      "emailRequired": "Email jest wymagany",
+      "passwordRequired": "Hasło jest wymagane",
+      "nameRequired": "Imię jest wymagane",
+      "passwordMismatch": "Hasła nie są zgodne",
+      "weakPassword": "Hasło musi mieć co najmniej 8 znaków",
+      "emailAlreadyExists": "Konto z tym emailem już istnieje",
+      "invalidEmail": "Wprowadź prawidłowy adres email"
+    }
+  },
+  "cma": {
+    "steps": {
+      "subject": {
+        "title": "Subject Property",
+        "description": "Select the property to evaluate"
+      },
+      "comparables": {
+        "title": "Comparables",
+        "description": "Choose similar properties"
+      },
+      "adjustments": {
+        "title": "Adjustments",
+        "description": "Review value adjustments"
+      },
+      "preview": {
+        "title": "Preview",
+        "description": "Review the report"
+      },
+      "export": {
+        "title": "Export",
+        "description": "Download or share"
+      }
+    },
+    "subject": {
+      "searchPlaceholder": "Search by address, city, or property ID...",
+      "searchAriaLabel": "Search properties",
+      "searchButton": "Search",
+      "searching": "Searching...",
+      "selectedSubject": "Selected Subject Property",
+      "selected": "Selected",
+      "price": "Price:",
+      "area": "Area:",
+      "rooms": "Rooms:",
+      "type": "Type:",
+      "searchResults": "Search Results ({count})",
+      "property": "Property",
+      "roomsCount": "{count} rooms",
+      "nextComparables": "Next: Select Comparables"
+    },
+    "comparables": {
+      "selectRange": "Select {min}-{max} comparable properties. Drag to reorder by relevance.",
+      "refresh": "Refresh",
+      "finding": "Finding similar properties...",
+      "selected": "Selected:",
+      "selectMore": "Select at least {count} more",
+      "similarity": "Similarity",
+      "noComparables": "No comparable properties found. Try adjusting your search criteria.",
+      "selectedComparables": "Selected Comparables",
+      "roomsCount": "{count} rooms",
+      "property": "Property {id}",
+      "back": "Back",
+      "nextAdjustments": "Next: Review Adjustments"
+    },
+    "adjustments": {
+      "description": "Review and adjust the valuation factors for each comparable property. Positive adjustments increase the comparable's value; negative adjustments decrease it.",
+      "comparable": "Comparable {index}",
+      "similarity": "Similarity:",
+      "factor": "Factor",
+      "subject": "Subject",
+      "comparableLabel": "Comparable",
+      "adjPercent": "Adj. %",
+      "amount": "Amount",
+      "totalAdjustments": "Total Adjustments",
+      "adjustedPrice": "Adjusted Price:",
+      "adjustmentSummary": "Adjustment Summary",
+      "avgAdjustment": "Avg Adjustment",
+      "priceRange": "Price Range",
+      "medianPrice": "Median Price",
+      "back": "Back",
+      "nextPreview": "Next: Preview Report"
+    },
+    "preview": {
+      "noSubject": "No subject property selected",
+      "generating": "Generating CMA report...",
+      "generateReport": "Generate Report",
+      "noReport": "No report generated yet. Click Generate to create the CMA report.",
+      "tryAgain": "Try Again",
+      "back": "Back",
+      "nextExport": "Next: Export Options",
+      "executiveSummary": "Executive Summary",
+      "estimatedValue": "Estimated Market Value",
+      "range": "Range:",
+      "confidenceScore": "Confidence Score",
+      "confidenceHigh": "High",
+      "confidenceMedium": "Medium",
+      "confidenceLow": "Low",
+      "pricePerSqm": "Price per m²",
+      "subjectProperty": "Subject Property",
+      "location": "Location",
+      "area": "Area",
+      "rooms": "Rooms",
+      "type": "Type",
+      "comparables": "Comparables ({count})",
+      "property": "Property",
+      "score": "Score:",
+      "marketContext": "Market Context",
+      "avgPricePerSqm": "Avg Price/m²",
+      "medianPrice": "Median Price",
+      "trend": "Trend",
+      "inventory": "Inventory",
+      "listings": "{count} listings",
+      "failedGenerate": "Failed to generate report"
+    },
+    "export": {
+      "noReport": "No report available. Please go back and generate a report first.",
+      "back": "Back",
+      "reportGenerated": "Report Generated Successfully",
+      "reportReady": "Your Comparative Market Analysis report is ready for export.",
+      "pdfReport": "PDF Report",
+      "professionalFormat": "Professional format",
+      "downloading": "Downloading...",
+      "downloadPdf": "Download PDF",
+      "jsonData": "JSON Data",
+      "rawDataExport": "Raw data export",
+      "downloadJson": "Download JSON",
+      "shareLink": "Share Link",
+      "copyShareableUrl": "Copy shareable URL",
+      "copied": "Copied!",
+      "copyLink": "Copy Link",
+      "reportId": "Report ID:",
+      "created": "Created:",
+      "expires": "Expires:",
+      "createNew": "Create New Report",
+      "failedDownload": "Failed to download PDF"
+    }
+  },
+  "chat": {
+    "title": "Asystent AI",
+    "description": "Zadawaj pytania o nieruchomości, dzielnice i trendy rynkowe.",
+    "placeholder": "Wpisz swoją wiadomość...",
+    "send": "Wyślij",
+    "aiLabel": "Asystent AI",
+    "aiDisclaimer": "Ta odpowiedź została wygenerowana przez AI. Zweryfikuj ważne informacje niezależnie.",
+    "aiDisclosureNotice": "Treść generowana przez AI może nie być zawsze dokładna. W przypadku ważnych decyzji skonsultuj się z profesjonalnym pośrednikiem lub doradcą nieruchomości.",
+    "emptyState": {
+      "title": "Rozpocznij rozmowę",
+      "description": "Zapytaj mnie o wszystko związane z nieruchomościami.",
+      "suggestions": "Spróbuj zapytać:"
+    },
+    "suggestions": {
+      "properties": "Jakie nieruchomości są dostępne w Warszawie?",
+      "neighborhood": "Opowiedz mi o dzielnicy Mokotów",
+      "mortgage": "Jaka byłaby rata kredytu na 500 000 zł?",
+      "investment": "Czy to dobra inwestycja w nieruchomość?"
+    },
+    "loading": {
+      "thinking": "Mymślenie...",
+      "searching": "Wyszukiwanie nieruchomości...",
+      "analyzing": "Analizowanie danych rynkowych...",
+      "calculating": "Obliczanie...",
+      "generating": "Generowanie odpowiedzi...",
+      "connecting": "Łączenie z AI..."
+    },
+    "status": {
+      "streaming": "AI pisze...",
+      "processing": "Przetwarzanie zapytania...",
+      "retrieving": "Pobieranie informacji...",
+      "completing": "Prawie gotowe..."
+    },
+    "errors": {
+      "failed": "Nie udało się wysłać wiadomości",
+      "timeout": "Przekroczono czas żądania",
+      "network": "Błąd sieci. Sprawdź swoje połączenie.",
+      "rateLimit": "Zbyt wiele zapytań. Poczekaj chwilę.",
+      "server": "Błąd serwera. Spróbuj ponownie później.",
+      "unauthorized": "Wymagane uwierzytelnienie. Zaloguj się.",
+      "forbidden": "Nie masz uprawnień do wykonania tej akcji.",
+      "notFound": "Nie znaleziono żądanego zasobu.",
+      "unknown": "Wystąpił nieznany błąd. Spróbuj ponownie.",
+      "apology": "Przepraszam, ale wystąpił błąd: {error}. Spróbuj ponownie."
+    },
+    "input": {
+      "placeholderStarted": "Zapytaj o nieruchomości, trendy rynkowe lub porady inwestycyjne...",
+      "placeholderEmpty": "Wpisz swoje pytanie, aby rozpocząć...",
+      "ariaLabel": "Wejście wiadomości czatu",
+      "ariaLabelSending": "Wysyłanie...",
+      "ariaLabelSend": "Wyślij wiadomość"
+    },
+    "sources": {
+      "title": "Cytaty",
+      "titleWithCount": "Cytaty ({count})",
+      "truncated": "(skrócone)",
+      "showSnippet": "Pokaż fragment",
+      "hideSnippet": "Ukryj fragment",
+      "snippetLength": "({chars} znaków)",
+      "source": "Źródło",
+      "validated": "Zweryfikowane",
+      "duplicate": "duplikat",
+      "confidence": "Pewność",
+      "confidenceScore": "Wynik pewności: {score}%",
+      "page": "s. {page}",
+      "chunk": "fragment {index}",
+      "summary": {
+        "total": "{count} ogółem",
+        "unique": "{count} unikalnych",
+        "duplicates": "{count} duplikatów",
+        "avgConfidence": "Śr. pewność: {score}%"
+      },
+      "types": {
+        "pdf": "PDF",
+        "docx": "DOCX",
+        "web": "Web",
+        "database": "Baza danych",
+        "api": "API",
+        "unknown": "Źródło"
+      }
+    },
+    "retry": {
+      "button": "Ponów",
+      "requestId": "request_id={id}"
+    },
+    "poweredBy": {
+      "title": "Obsługiwane przez:",
+      "description": "Routing wielu dostawców LLM z integracjami narzędzi do wyszukiwania, analizy cen i obliczeń kredytowych."
+    },
+    "debug": {
+      "trace": "Śledzenie debugowania ({count})",
+      "intermediateSteps": "Kroki pośrednie"
+    },
+    "emptyStates": {
+      "noHistory": {
+        "title": "Brak historii rozmów",
+        "description": "Rozpocznij nową rozmowę, zadając pytanie."
+      },
+      "noResults": {
+        "title": "Brak wyników",
+        "description": "Spróbuj sformułować pytanie inaczej lub dostosować kryteria wyszukiwania."
+      },
+      "noSources": {
+        "title": "Brak dostępnych źródeł",
+        "description": "AI nie znalazło odpowiednich źródeł dla tego zapytania."
+      }
+    }
+  },
+  "cityOverview": {
+    "title": "Przegląd miast",
+    "description": "Porównaj dzielnice i ceny nieruchomości w różnych miastach.",
+    "selectCity": "Wybierz miasto",
+    "averagePrice": "Średnia cena",
+    "pricePerSqm": "Cena za m²",
+    "inventory": "Aktywne oferty",
+    "neighborhoods": "Dzielnice"
+  },
+  "common": {
+    "appName": "AI Estate",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "delete": "Usuń",
+    "edit": "Edytuj",
+    "submit": "Wyślij",
+    "retry": "Ponów",
+    "refresh": "Odśwież",
+    "export": "Eksportuj",
+    "search": "Szukaj",
+    "calculate": "Oblicz",
+    "create": "Utwórz",
+    "clear": "Wyczyść",
+    "update": "Aktualizuj",
+    "loading": "Ładowanie...",
+    "searching": "Wyszukiwanie...",
+    "exporting": "Eksportowanie...",
+    "saving": "Zapisywanie...",
+    "testing": "Testowanie...",
+    "error": "Błąd",
+    "success": "Sukces",
+    "toggleTheme": "Zmień motyw",
+    "close": "Zamknij",
+    "back": "Wstecz",
+    "next": "Dalej",
+    "previous": "Poprzedni",
+    "yes": "Tak",
+    "no": "Nie",
+    "all": "Wszystkie",
+    "none": "Brak",
+    "any": "Dowolny",
+    "other": "Inne",
+    "results": "Wyniki",
+    "noResults": "Brak wyników",
+    "tryAgain": "Spróbuj ponownie",
+    "skipToContent": "Przejdź do treści głównej",
+    "tryTheseChips": {
+      "heading": "Spróbuj jednego z tych"
+    }
+  },
+  "demo": {
+    "banner": "Tryb demo — wyszukiwanie i dane miast są dostępne",
+    "login": "Zaloguj się",
+    "lockedFeature": "Zaloguj się, aby uzyskać dostęp",
+    "signInForFull": "Zaloguj się dla AI asystenta i więcej",
+    "signUpCta": "Zarejestruj się aby odblokować wszystko"
+  },
+  "documents": {
+    "title": "Documents",
+    "description": "Manage your property documents, contracts, and reports",
+    "uploadButton": "Upload Document",
+    "refresh": "Refresh",
+    "emptyState": {
+      "title": "No documents yet",
+      "description": "Upload your first document to start organizing your property-related files.",
+      "uploadFirst": "Upload Your First Document"
+    },
+    "upload": {
+      "title": "Upload Document",
+      "dragDrop": "Drag & drop a file here",
+      "orClick": "or click to browse",
+      "supportedTypes": "Supports: PDF, DOC, DOCX, JPG, PNG (max 10MB)",
+      "category": "Category",
+      "categoryPlaceholder": "Select category (optional)",
+      "description": "Description",
+      "descriptionPlaceholder": "Optional description...",
+      "tags": "Tags",
+      "tagsPlaceholder": "contract, urgent, reviewed (comma-separated)",
+      "expiryDate": "Expiry Date",
+      "uploadButton": "Upload Document",
+      "uploading": "Uploading...",
+      "success": "Upload Successful!",
+      "cancel": "Cancel"
+    },
+    "categories": {
+      "selectCategory": "Select category (optional)",
+      "contract": "Contract",
+      "inspection": "Inspection Report",
+      "photo": "Photo",
+      "financial": "Financial Document",
+      "other": "Other",
+      "allCategories": "All Categories"
+    },
+    "list": {
+      "searchPlaceholder": "Search documents...",
+      "sortByDate": "Sort by Date",
+      "sortByName": "Sort by Name",
+      "sortBySize": "Sort by Size",
+      "ascending": "Ascending",
+      "descending": "Descending",
+      "noResults": "No documents match your filters",
+      "download": "Download",
+      "delete": "Delete",
+      "deleteConfirm": "Delete \"{name}\"? This cannot be undone.",
+      "deleting": "Deleting...",
+      "loadMore": "Load More ({page}/{total})",
+      "loading": "Loading...",
+      "expired": "Expired",
+      "expiringSoon": "Expiring Soon",
+      "expires": "Expires",
+      "added": "Added"
+    },
+    "errors": {
+      "loadFailed": "Failed to Load Documents",
+      "deleteFailed": "Failed to delete document",
+      "invalidType": "Invalid file type",
+      "tooLarge": "File too large. Maximum size: 10MB",
+      "uploadFailed": "Upload failed"
+    },
+    "expiryAlert": {
+      "singular": "{count} document expiring soon",
+      "plural": "{count} documents expiring soon",
+      "description": "The following documents will expire within 30 days:"
+    }
+  },
+  "error": {
+    "generic": "Coś poszło nie tak",
+    "notFound": "Strona nie znaleziona",
+    "unauthorized": "Brak autoryzacji",
+    "forbidden": "Dostęp zabroniony",
+    "serverError": "Błąd serwera",
+    "tryAgain": "Spróbuj ponownie później",
+    "goHome": "Przejdź do strony głównej"
+  },
+  "favorites": {
+    "title": "Moje ulubione",
+    "description": "Nieruchomości zapisane na później.",
+    "emptyState": {
+      "title": "Brak ulubionych",
+      "description": "Przeglądaj i zapisuj interesujące nieruchomości.",
+      "browseButton": "Przeglądaj nieruchomości"
+    },
+    "collections": {
+      "title": "Kolekcje",
+      "newCollection": "Nowa kolekcja",
+      "collectionName": "Nazwa kolekcji",
+      "create": "Utwórz",
+      "delete": "Usuń kolekcję"
+    }
+  },
+  "home": {
+    "title": "Asystent Nieruchomości AI",
+    "subtitle": "Inteligentne wyszukiwanie nieruchomości, analityka rynkowa i analizy inwestycyjne z wykorzystaniem zaawansowanego AI.",
+    "startSearching": "Rozpocznij szukanie",
+    "askAssistant": "Zapytaj asystenta",
+    "askAssistantDemo": "Zaloguj się dla AI asystenta",
+    "features": {
+      "search": {
+        "title": "Inteligentne wyszukiwanie",
+        "description": "Znajdź nieruchomości za pomocą zapytań w języku naturalnym"
+      },
+      "analytics": {
+        "title": "Analityka rynkowa",
+        "description": "Śledź trendy i analizuj dane rynkowe"
+      },
+      "assistant": {
+        "title": "Asystent AI",
+        "description": "Otrzymuj spersonalizowane rekomendacje"
+      },
+      "investment": {
+        "title": "Narzędzia inwestycyjne",
+        "description": "Analizuj ROI i opcje kredytowe"
+      }
+    }
+  },
+  "investment": {
+    "title": "Analiza inwestycji w nieruchomości",
+    "description": "Analizuj potencjalną stopę zwrotu z inwestycji.",
+    "purchasePrice": "Cena zakupu",
+    "monthlyRent": "Miesięczny czynsz",
+    "operatingExpenses": "Koszty operacyjne",
+    "vacancyRate": "Wskaźnik pustostanów (%)",
+    "appreciationRate": "Wskaźnik wzrostu wartości (%)",
+    "analyze": "Analizuj",
+    "results": {
+      "title": "Analiza inwestycji",
+      "capRate": "Stopa kapitalizacji",
+      "cashOnCash": "Stopa zwrotu z gotówki",
+      "netOperatingIncome": "Dochód operacyjny netto",
+      "cashFlow": "Miesięczny przepływ gotówki",
+      "roi": "ROI (1 rok)",
+      "onePercentRule": "Zasada 1%",
+      "onePercentRulePass": "Pozytywnie - Czynsz ≥ 1% ceny",
+      "onePercentRuleFail": "Negatywnie - Czynsz < 1% ceny"
+    },
+    "advanced": {
+      "title": "Zaawansowana analiza inwestycji",
+      "holdingPeriod": "Okres trzymania (lata)",
+      "sellingCosts": "Koszty sprzedaży (%)",
+      "incomeGrowth": "Wzrost dochodu (%)",
+      "expenseGrowth": "Wzrost kosztów (%)"
+    }
+  },
+  "knowledge": {
+    "title": "Baza wiedzy",
+    "description": "Poznaj pojęcia i terminologię nieruchomości.",
+    "searchPlaceholder": "Szukaj artykułów...",
+    "categories": {
+      "buying": "Poradnik kupującego",
+      "selling": "Poradnik sprzedającego",
+      "mortgages": "Kredyty hipoteczne",
+      "investing": "Inwestowanie",
+      "legal": "Kwestie prawne"
+    },
+    "noArticles": "Nie znaleziono artykułów"
+  },
+  "language": {
+    "switch": "Zmień język",
+    "current": "Aktualny język: {language}",
+    "pl": "Polski",
+    "en": "Angielski",
+    "ru": "Rosyjski"
+  },
+  "marketTrends": {
+    "title": "Trendy rynkowe",
+    "description": "Analizuj trendy i statystyki rynku nieruchomości.",
+    "priceTrends": "Trendy cenowe",
+    "volumeTrends": "Wolumen sprzedaży",
+    "byPropertyType": "Według typu nieruchomości",
+    "byLocation": "Według lokalizacji",
+    "period": {
+      "month": "Ostatni miesiąc",
+      "quarter": "Ostatni kwartał",
+      "year": "Ostatni rok",
+      "all": "Cały okres"
+    }
+  },
+  "mortgage": {
+    "title": "Kalkulator kredytu hipotecznego",
+    "description": "Oblicz miesięczną ratę i całkowity koszt kredytu.",
+    "propertyPrice": "Cena nieruchomości",
+    "downPayment": "Wkład własny",
+    "downPaymentPercent": "Wkład własny (%)",
+    "interestRate": "Oprocentowanie (%)",
+    "loanTerm": "Okres kredytowania (lata)",
+    "calculate": "Oblicz",
+    "results": {
+      "title": "Wyniki kalkulacji",
+      "monthlyPayment": "Miesięczna rata",
+      "totalInterest": "Całkowite odsetki",
+      "totalCost": "Całkowity koszt",
+      "loanAmount": "Kwota kredytu",
+      "downPaymentAmount": "Wkład własny"
+    },
+    "tco": {
+      "title": "Całkowity koszt posiadania",
+      "monthlyTco": "Miesięczny koszt posiadania",
+      "annualTco": "Roczny koszt posiadania",
+      "maintenance": "Utrzymanie",
+      "maintenanceHint": "Zasada: 1-2% wartości nieruchomości rocznie",
+      "propertyTax": "Podatek od nieruchomości",
+      "insurance": "Ubezpieczenie",
+      "utilities": "Media"
+    }
+  },
+  "nav": {
+    "mainNavigation": "Nawigacja główna",
+    "home": "Strona główna",
+    "search": "Szukaj",
+    "favorites": "Ulubione",
+    "documents": "Dokumenty",
+    "cities": "Miasta",
+    "assistant": "Asystent",
+    "analytics": "Analityka",
+    "agents": "Znajdź agentów",
+    "knowledge": "Wiedza",
+    "settings": "Ustawienia",
+    "marketTrends": "Trendy rynkowe",
+    "savedSearches": "Zapisane wyszukiwania",
+    "tools": "Narzędzia"
+  },
+  "neighborhood": {
+    "title": "Informacje o dzielnicy",
+    "score": {
+      "excellent": "Doskonały",
+      "good": "Dobry",
+      "fair": "Przeciętny",
+      "poor": "Słaby",
+      "veryPoor": "Bardzo słaby"
+    },
+    "components": {
+      "safety": "Bezpieczeństwo",
+      "schools": "Szkoły",
+      "amenities": "Udogodnienia",
+      "walkability": "Dostępność piesza",
+      "greenSpace": "Tereny zielone",
+      "publicTransport": "Transport publiczny",
+      "restaurants": "Restauracje",
+      "shopping": "Zakupy"
+    }
+  },
+  "portfolio": {
+    "title": "Analiza portfela",
+    "description": "Analizuj wiele nieruchomości jako portfel.",
+    "addProperty": "Dodaj nieruchomość",
+    "removeProperty": "Usuń",
+    "emptyPortfolio": "Brak nieruchomości w portfelu",
+    "totals": {
+      "title": "Podsumowanie portfela",
+      "totalValue": "Całkowita wartość",
+      "totalRent": "Całkowity czynsz miesięczny",
+      "averageCapRate": "Średnia stopa kapitalizacji",
+      "totalCashFlow": "Całkowity przepływ miesięczny"
+    }
+  },
+  "property": {
+    "card": {
+      "untitled": "Nieruchomość bez nazwy",
+      "imagePlaceholder": "Zdjęcie nieruchomości",
+      "priceOnRequest": "Cena do uzgodnienia",
+      "beds": "{count, plural, one {# pokój} few {# pokoje} other {# pokoi}}",
+      "baths": "{count, plural, one {# łazienka} few {# łazienki} other {# łazienek}}",
+      "areaUnit": "m²",
+      "noLongerAvailable": "Nieruchomość już niedostępna",
+      "locationUnavailable": "Lokalizacja niedostępna"
+    },
+    "favorite": {
+      "add": "Dodaj do ulubionych",
+      "remove": "Usuń z ulubionych"
+    },
+    "details": {
+      "title": "Szczegóły nieruchomości",
+      "price": "Cena",
+      "area": "Powierzchnia",
+      "rooms": "Pokoje",
+      "bathrooms": "Łazienki",
+      "floor": "Piętro",
+      "totalFloors": "Liczba pięter",
+      "yearBuilt": "Rok budowy",
+      "propertyType": "Typ nieruchomości",
+      "heating": "Ogrzewanie",
+      "parking": "Parking",
+      "description": "Opis",
+      "location": "Lokalizacja",
+      "features": "Cechy",
+      "contact": "Skontaktuj się z agentem"
+    }
+  },
+  "rentVsBuy": {
+    "title": "Kalkulator Wynajem vs Kupno",
+    "description": "Porównaj wynajem i kupno w czasie z analizą punktu równowagi.",
+    "emptyHint": "Wprowadź szczegóły nieruchomości i aktualny czynsz, aby zobaczyć porównanie.",
+    "analyzeButton": "Porównaj Wynajem z Kupnem",
+    "error": {
+      "title": "Analiza nieudana",
+      "retry": "Spróbuj ponownie"
+    },
+    "form": {
+      "propertyRent": "Informacje o nieruchomości i czynszie",
+      "propertyPrice": "Cena nieruchomości ($)",
+      "monthlyRent": "Miesięczny czynsz ($)",
+      "advancedOptions": "Opcje zaawansowane",
+      "showAdvanced": "Pokaż opcje zaawansowane",
+      "hideAdvanced": "Ukryj opcje zaawansowane",
+      "mortgageDetails": "Szczegóły kredytu",
+      "downPayment": "Wpłata własna (%)",
+      "interestRate": "Oprocentowanie (%)",
+      "loanTerm": "Okres kredytu (lata)",
+      "ownershipCosts": "Koszty własności",
+      "annualPropertyTax": "Roczny podatek od nieruchomości ($)",
+      "annualInsurance": "Roczne ubezpieczenie ($)",
+      "monthlyHoa": "Miesięczne HOA ($)",
+      "maintenancePercent": "Utrzymanie (%)",
+      "appreciationRate": "Wzrost wartości (%)",
+      "rentIncreaseRate": "Wzrost czynszu (%)",
+      "investmentReturnRate": "Stopa zwrotu z inwestycji (%)",
+      "marginalTaxRate": "Krańcowa stopa podatkowa (%)",
+      "projectionYears": "Okres prognozy (lata)"
+    },
+    "results": {
+      "title": "Wyniki analizy",
+      "description": "Kompletne porównanie wynajmu i kupna w okresie {years} lat.",
+      "recommendation": "Rekomendacja",
+      "breakEvenAt": "Punkt równowagi po {years} lat",
+      "buyingRecommended": "Rekomendowane kupno",
+      "rentingRecommended": "Rekomendowany wynajem",
+      "dependsTimeline": "Zależy od Twojej perspektywy czasowej",
+      "monthlyMortgage": "Miesięczna rata kredytu",
+      "monthlyRentInitial": "Miesięczny czynsz (początkowy)",
+      "totalRentPaid": "Całkowity zapłacony czynsz",
+      "totalOwnershipCost": "Całkowity koszt własności",
+      "netBuyingAdvantage": "Netto korzyść z kupna",
+      "equityBuilt": "Zbudowany kapitał własny",
+      "advantageExplanation": "Pozytywna = kupno jest bardziej opłacalne. Negatywna = wynajem jest lepszy.",
+      "finalSummary": "Podsumowanie końcowe",
+      "finalPropertyValue": "Końcowa wartość nieruchomości",
+      "totalEquityBuilt": "Całkowity zbudowany kapitał własny",
+      "opportunityCost": "Koszt alternatywny",
+      "netAdvantage": "Netto korzyść",
+      "charts": {
+        "cumulativeCost": {
+          "title": "Porównanie kosztów skumulowanych",
+          "ariaLabel": "Wykres porównania kosztów skumulowanych pokazujący koszty wynajmu i kupna w czasie"
+        },
+        "equityGrowth": {
+          "title": "Wzrost kapitału własnego i wartości nieruchomości",
+          "ariaLabel": "Wykres wzrostu kapitału własnego i wartości nieruchomości w czasie"
+        }
+      }
+    }
+  },
+  "savedSearches": {
+    "title": "Zapisane wyszukiwania",
+    "description": "Twoje zapisane zapytania wyszukiwania.",
+    "emptyState": {
+      "title": "Brak zapisanych wyszukiwań",
+      "description": "Zapisuj wyszukiwania, aby otrzymywać powiadomienia o nowych ofertach."
+    },
+    "run": "Uruchom wyszukiwanie",
+    "delete": "Usuń",
+    "edit": "Edytuj",
+    "alerts": {
+      "enabled": "Alerty włączone",
+      "disabled": "Alerty wyłączone",
+      "enable": "Włącz alerty",
+      "disable": "Wyłącz alerty"
+    }
+  },
+  "search": {
+    "title": "Znajdź swoją nieruchomość",
+    "description": "Przeszukaj tysiące ofert za pomocą semantycznego wyszukiwania AI.",
+    "placeholder": "Opisz czego szukasz...",
+    "filters": {
+      "title": "Filtry",
+      "sortBy": "Sortuj według",
+      "order": "Kolejność",
+      "minPrice": "Cena minimalna",
+      "maxPrice": "Cena maksymalna",
+      "minRooms": "Min. pokoi",
+      "propertyType": "Typ nieruchomości",
+      "clearFilters": "Wyczyść filtry",
+      "applyFilters": "Zastosuj filtry"
+    },
+    "sortOptions": {
+      "relevance": "Trafność",
+      "price": "Cena",
+      "pricePerSqm": "Cena za m²",
+      "area": "Powierzchnia (m²)",
+      "yearBuilt": "Rok budowy",
+      "dateAdded": "Data dodania"
+    },
+    "orderOptions": {
+      "ascending": "Rosnąco",
+      "descending": "Malejąco"
+    },
+    "propertyTypes": {
+      "any": "Dowolny",
+      "apartment": "Mieszkanie",
+      "house": "Dom",
+      "studio": "Kawalerka",
+      "loft": "Loft",
+      "townhouse": "Bliźniak",
+      "other": "Inne"
+    },
+    "emptyState": {
+      "title": "Rozpocznij wyszukiwanie nieruchomości",
+      "description": "Wprowadź zapytanie, aby przeszukać tysiące ofert.",
+      "tryExamples": "Wypróbuj te przykłady:"
+    },
+    "results": {
+      "noResults": "Brak wyników",
+      "noResultsHint": "Spróbuj zmienić kryteria wyszukiwania lub filtry.",
+      "showingResults": "Wyświetlam {count} {count, plural, one {nieruchomość} few {nieruchomości} other {nieruchomości}}",
+      "exportResults": "Eksportuj wyniki"
+    },
+    "export": {
+      "title": "Eksportuj wyniki",
+      "format": "Format eksportu",
+      "csv": "CSV",
+      "json": "JSON",
+      "export": "Eksportuj"
+    },
+    "saveSearch": {
+      "button": "Zapisz wyszukiwanie",
+      "title": "Zapisz wyszukiwanie",
+      "nameLabel": "Nazwa wyszukiwania",
+      "namePlaceholder": "np. 2-pokojowe mieszkania w Warszawie",
+      "success": "Wyszukiwanie zapisane!",
+      "error": "Nie udało się zapisać wyszukiwania"
+    },
+    "errors": {
+      "searchFailed": "Wyszukiwanie nie powiodło się",
+      "connectionFailed": "Błąd połączenia. Spróbuj ponownie.",
+      "timeout": "Przekroczono czas wyszukiwania. Spróbuj ponownie."
+    }
+  },
+  "settings": {
+    "title": "Ustawienia",
+    "description": "Zarządzaj ustawieniami konta i preferencjami.",
+    "tabs": {
+      "identity": "Tożsamość",
+      "notifications": "Powiadomienia",
+      "models": "Modele"
+    },
+    "identity": {
+      "title": "Tożsamość",
+      "description": "Ustaw adres email powiązany z kontem.",
+      "emailLabel": "Email",
+      "emailPlaceholder": "Wprowadź swój email",
+      "save": "Zapisz",
+      "saved": "Email zapisany.",
+      "cleared": "Email usunięty.",
+      "invalidEmail": "Wprowadź prawidłowy adres email."
+    },
+    "notifications": {
+      "title": "Powiadomienia",
+      "description": "Skonfiguruj sposób otrzymywania powiadomień.",
+      "emailNotifications": "Powiadomienia email",
+      "pushNotifications": "Powiadomienia push",
+      "savedSearchAlerts": "Alerty zapisanych wyszukiwań",
+      "priceDropAlerts": "Alerty spadków cen",
+      "newListingAlerts": "Alerty nowych ofert"
+    },
+    "models": {
+      "title": "Modele",
+      "description": "Wybierz domyślny model i porównaj cenniki.",
+      "defaultModel": "Domyślny model",
+      "refreshCatalog": "Odśwież katalog",
+      "runtimeCheck": "Sprawdzenie runtime",
+      "testConnection": "Testuj połączenie",
+      "connectionSuccess": "Połączenie udane",
+      "connectionFailed": "Połączenie nieudane",
+      "noModels": "Brak dostępnych modeli",
+      "pricing": {
+        "title": "Cennik modeli",
+        "input": "Wejście",
+        "output": "Wyjście",
+        "per1kTokens": "za 1K tokenów"
+      }
+    },
+    "saved": "Ustawienia zapisane.",
+    "error": "Nie udało się zapisać ustawień.",
+    "emailRequired": "Set an email in Identity settings above to access this section.",
+    "profile": {
+      "loadingProfile": "Loading profile..."
+    }
+  },
+  "tools": {
+    "title": "Narzędzia",
+    "description": "Przydatne kalkulatory i narzędzia dla nieruchomości.",
+    "mortgageCalculator": "Kalkulator kredytu",
+    "investmentAnalyzer": "Analiza inwestycji",
+    "affordabilityCalculator": "Kalkulator zdolności",
+    "comparisonTool": "Porównanie nieruchomości"
+  },
+  "validation": {
+    "required": "To pole jest wymagane",
+    "email": "Wprowadź prawidłowy email",
+    "minLength": "Minimum {min} znaków",
+    "maxLength": "Maksimum {max} znaków",
+    "min": "Minimalna wartość to {min}",
+    "max": "Maksymalna wartość to {max}",
+    "pattern": "Nieprawidłowy format"
+  },
+  "tour": {
+    "welcome": {
+      "title": "Witamy w AI Asystencie Nieruchomości",
+      "body": "Krótki przegląd funkcji, które warto wypróbować w tym demo. Możesz pominąć — wrócisz w dowolnej chwili."
+    },
+    "search": {
+      "title": "Szukaj w języku naturalnym",
+      "body": "Spróbuj wpisać „2-pokojowe mieszkanie w Krakowie do 500 tys.\" — filtry wyodrębniają się automatycznie."
+    },
+    "chat": {
+      "title": "Czat dla dopasowanych ofert",
+      "body": "Zadawaj pytania uzupełniające, doprecyzowuj wyniki. Kontekst wieloobrotowy z łańcuchem awaryjnym wielu dostawców LLM."
+    },
+    "valuation": {
+      "title": "AI-wycena z prognozą",
+      "body": "Wklej identyfikator nieruchomości lub wprowadź cechy — otrzymasz bieżącą wartość oraz prognozy na 1, 3, 5 i 10 lat z przedziałem ufności."
+    },
+    "languages": {
+      "title": "9 języków",
+      "body": "Przełącz język interfejsu i czatu w selektorze w prawym górnym rogu. Zgodność z EU AI Act w zestawie."
+    },
+    "skip": "Pomiń",
+    "next": "Dalej",
+    "done": "Gotowe"
+  },
+  "showcase": {
+    "heroTitle": "Realizacje",
+    "heroSubtitle": "Forki, wdrożenia produkcyjne i studia przypadków AI Asystenta Nieruchomości.",
+    "forksTitle": "Forki i projekty zbudowane na bazie",
+    "forksEmpty": "Jeszcze brak forków ani projektów na bazie tego kodu.",
+    "forksEmptyHelper": "Sforkowałeś repo i zbudowałeś coś? Otwórz issue lub PR, żeby to tu dodać.",
+    "companiesTitle": "Firmy używające tego",
+    "companiesEmpty": "Brak publicznych wdrożeń produkcyjnych.",
+    "companiesEmptyHelper": "Używasz tego stacku w produkcji? Napisz w issue lub dyskusji GitHub, żeby Cię tu dodać.",
+    "quotesTitle": "Co mówią użytkownicy",
+    "quotesEmpty": "Brak publicznych wypowiedzi.",
+    "quotesEmptyHelper": "Jeśli korzystałeś lub wdrożyłeś to rozwiązanie i chcesz podzielić się opinią (za zgodą), napisz w issue.",
+    "ctaTitle": "Wypróbuj sam",
+    "ctaSubtitle": "Demo działa bez rejestracji. Kod na licencji MIT, self-hostable w 5 minut.",
+    "ctaStar": "Daj gwiazdkę",
+    "ctaTryDemo": "Wypróbuj demo"
+  }
+}

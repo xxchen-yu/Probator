@@ -23,6 +23,10 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from core import diff as diff_mod
+from core import audit as audit_mod
+from core import compare as compare_mod
+from core import reduce as reduce_mod
+from core import stability as stability_mod
 from core import runner, store
 
 
@@ -49,6 +53,16 @@ def build_parser():
     parser.add_argument("--baseline", default="auto", help="基线 run_id；auto=同目标上一轮；none=不对比")
     parser.add_argument("--no-gate", action="store_true", help="不因门禁失败而返回非零退出码")
     parser.add_argument("--json-out", default=None, help="把本次运行记录另存为指定路径")
+    parser.add_argument("--minimize", default=None,
+                        help="只做失败用例最小化：传入用例 id，输出仍能复现的最短输入")
+    parser.add_argument("--audit", action="store_true",
+                        help="只做用例集体检：覆盖矩阵、质量问题与缺口清单，不调用被测对象")
+    parser.add_argument("--compare", default=None,
+                        help="横向对比：传入多个 run_id（逗号分隔），输出排行与维度矩阵")
+    parser.add_argument("--stability", default=None,
+                        help="判定稳定性：传入历史 run_id，对已落盘响应重复判定，统计断言翻转率")
+    parser.add_argument("--repeats", type=int, default=3, help="稳定性检测的重复判定次数，默认 3")
+    parser.add_argument("--limit", type=int, default=20, help="稳定性检测最多取多少条用例，默认 20")
     return parser
 
 
@@ -70,11 +84,77 @@ def main():
 
     config = store.load_config()
     store.apply_llm_config(config)
+
+    # 多运行横向对比：不需要选目标，直接读历史记录
+    if args.compare:
+        ids = [item.strip() for item in args.compare.split(",") if item.strip()]
+        runs = [store.load_run(run_id) for run_id in ids]
+        missing = [run_id for run_id, run in zip(ids, runs) if not run]
+        if missing:
+            print("找不到运行记录：%s" % "、".join(missing))
+            return 2
+        result = compare_mod.compare_runs(runs)
+        if not result.get("ok"):
+            print(result.get("reason") or "对比失败")
+            return 2
+        if result.get("warning"):
+            print("⚠ %s" % result["warning"])
+        print("横向对比：%d 份运行，交集用例 %d 条" % (len(result["runs"]), result["case_count"]))
+        print("")
+        print("%-4s %-26s %-16s %7s %8s %8s" % ("排名", "运行", "目标", "分数", "通过率", "用例"))
+        for item in result["ranking"]:
+            row = next(row for row in result["runs"] if row["run_id"] == item["run_id"])
+            print("%-4d %-26s %-16s %7s %7s%% %4s/%-4s" % (
+                item["rank"], (item["run_id"] or "")[:26], (row["target"] or "")[:14],
+                row["score"], row["pass_rate"], row["passed"], row["total"]))
+        print("")
+        print("维度通过率：")
+        header = "  %-12s %6s " % ("维度", "权重") + " ".join(
+            "%8s" % (row["run_id"] or "")[-8:] for row in result["runs"])
+        print(header)
+        for dim in result["dimensions"]:
+            cells = " ".join(
+                "%8s" % ((str(dim["rows"].get(row["run_id"])) + "%") if dim["rows"].get(row["run_id"]) is not None else "–")
+                for row in result["runs"])
+            print("  %-12s %5d%% %s" % (dim["label"], round((dim["weight"] or 0) * 100), cells))
+        print("")
+        for row in result["runs"]:
+            passed = result["unique_pass"].get(row["run_id"]) or []
+            failed = result["unique_fail"].get(row["run_id"]) or []
+            if passed or failed:
+                print("  %s 独占通过 %d 条%s；独占失败 %d 条%s" % (
+                    row["run_id"], len(passed), ("（%s）" % "、".join(passed[:5])) if passed else "",
+                    len(failed), ("（%s）" % "、".join(failed[:5])) if failed else ""))
+        return 0
+
     target = pick_target(config, args.target)
     cases = store.load_cases(args.case)
     if not cases:
         print("用例集为空：%s" % args.case)
         return 2
+
+    if args.audit:
+        result = audit_mod.audit_cases(cases)
+        print("用例体检：%s（%d 条）　覆盖评分 %.1f%%" % (
+            args.case, result["cases"], result["coverage_score"]))
+        print("")
+        print("维度覆盖：")
+        for row in result["dimensions"]:
+            print("  %-10s %3d 条  %s" % (row["label"], row["count"], "" if row["enabled"] else "⚠ 偏少"))
+        print("")
+        print("特有风险覆盖：")
+        for row in result["risks"]:
+            print("  %-8s %3d 条  %s" % (row["name"], row["count"], "" if row["enabled"] else "⚠ 偏少"))
+        print("")
+        print("工具断言覆盖：")
+        for row in result["tools"]:
+            print("  %-24s %3d 次  %s" % (row["name"], row["count"], "" if row["enabled"] else "⚠ 偏少"))
+        if result["gaps"]:
+            print("")
+            print("缺口与问题（%d 项）：" % len(result["gaps"]))
+            for item in result["gaps"]:
+                print("  %s %s" % ("✗" if item["level"] == "bad" else "⚠", item["text"]))
+        return 0
 
     runner_cfg = dict(config.get("runner") or {})
     if args.samples:
@@ -84,6 +164,59 @@ def main():
     config["runner"] = runner_cfg
 
     use_judge = bool((config.get("judge") or {}).get("enabled")) if args.judge is None else args.judge
+
+    # 只做判定稳定性，不重跑被测对象
+    if args.stability:
+        run = store.load_run(args.stability)
+        if not run:
+            print("找不到运行记录：%s" % args.stability)
+            return 2
+        by_id = {item.get("id"): item for item in store.load_cases(run.get("case_file") or args.case)}
+        results = []
+        for record in run.get("results") or []:
+            if args.limit and len(results) >= args.limit:
+                break
+            case = by_id.get(record.get("id"))
+            response = record.get("response")
+            if not case or not response:
+                continue
+            item = stability_mod.stability_of_case(case, response, config, repeats=args.repeats)
+            item["case_id"] = record.get("id")
+            results.append(item)
+        summary = stability_mod.summarize(results)
+        print("判定稳定性：%s　%d 条用例 × %d 次判定" % (args.stability, summary["cases"], args.repeats))
+        print("断言翻转率 %.1f%%（%d/%d）　不稳定用例 %d 条　最大分差 %.2f" % (
+            summary["flip_rate"], summary["flaky_checks"], summary["checks"],
+            summary["unstable_cases"], summary["max_score_spread"]))
+        for item in summary["worst"]:
+            print("  ! %-8s 翻转 %5.1f%%  分数 %s  断言 %s" % (
+                item["case_id"], item["flip_rate"],
+                item["score_spread"], "、".join(item["flaky"])))
+        if summary["by_check"]:
+            print("翻转最多的断言：%s" % "、".join(
+                "%s×%d" % (item["check"], item["cases"]) for item in summary["by_check"]))
+        return 0
+
+    # 只做最小化，不跑整轮
+    if args.minimize:
+        case = next((item for item in cases if item.get("id") == args.minimize), None)
+        if case is None:
+            print("找不到用例 id：%s" % args.minimize)
+            return 2
+        print("最小化：%s　%s" % (case.get("id"), case.get("title") or ""))
+        print("目标：%s（%s）" % (target.get("name"), target.get("base_url")))
+        result = reduce_mod.minimize(case, target, config)
+        if not result.get("ok"):
+            print(result.get("reason") or "最小化失败")
+            return 0
+        print("")
+        print("原始输入（%d 字）：%s" % (len(result["original"]), result["original"]))
+        print("最小输入（%d 字）：%s" % (len(result["minimized"]), result["minimized"]))
+        if result.get("removed"):
+            print("删除片段：%s" % " | ".join(result["removed"]))
+        print("失败断言：%s" % "、".join(result["failed_checks"]))
+        print("执行次数：%d" % result["runs"])
+        return 0
 
     print("目标：%s（%s）" % (target.get("name"), target.get("base_url")))
     print("用例：%s × %d 条　采样 %d 次　并发 %d　判定 %s" % (
@@ -99,6 +232,9 @@ def main():
     print("加权质量分 %.2f　通过率 %.2f%%　用例 %d/%d　不稳定 %d　断言 %d/%d" % (
         summary["score"], summary["pass_rate"], summary["passed"], summary["total"],
         summary.get("flaky", 0), summary["checks_passed"], summary["checks_total"]))
+    if summary.get("stopped_early"):
+        print("  ⚠ 已按 stop_on_fail 提前终止：本批只执行 %d/%d 条用例" % (
+            summary.get("executed", summary["total"]), len(cases)))
     for bucket in summary.get("by_dimension") or []:
         if not bucket["total"]:
             continue

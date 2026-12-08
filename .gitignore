@@ -1,18 +1,76 @@
-# 本地配置与密钥
+# Local credentials: commit only sanitized templates
 .env
+.env.*
 *.env
 !.env.example
+!.env.*.example
+!*.env.example
+!.env.sample
+!.env.template
 .secrets.json
+.secrets.*.json
+!.secrets.json.example
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+.npmrc
+# Reviewed dependency settings only; do not add authentication tokens here.
+!/外部被测项目/ai-real-estate-assistant/.npmrc
+.pypirc
+.netrc
 
-# Python
+# Videos and animated demonstrations
+*.[mM][pP]4
+*.[mM]4[vV]
+*.[mM][oO][vV]
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[wW][eE][bB][mM]
+*.[wW][mM][vV]
+*.[fF][lL][vV]
+*.[mM][pP][gG]
+*.[mM][pP][eE][gG]
+*.[mM]2[vV]
+*.[mM][tT][sS]
+*.[mM]2[tT][sS]
+*.3[gG][pP]
+*.3[gG]2
+*.[vV][oO][bB]
+*.[oO][gG][vV]
+*.[rR][mM]
+*.[rR][mM][vV][bB]
+/外部被测项目/ai-real-estate-assistant/assets/screenshots/slideshow.gif
+/外部被测项目/ai-real-estate-assistant/docs/screenshots/demo-flow.gif
+
+# Dependencies, caches, and generated local results
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
+venv/
+node_modules/
+*.egg-info/
 .uv-cache/
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
+.cache/
+.next/
+.turbo/
+coverage/
+*.log
+*.bak
+*.tmp
+_backup/
+/平台/runs/
+/平台/.runtime/
+/待测智能体/.runtime/
 
-# 编辑器/系统
+# Editor and operating system
 .vscode/
 .idea/
 .DS_Store

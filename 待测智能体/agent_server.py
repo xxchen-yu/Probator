@@ -441,6 +441,173 @@ FOLLOWUP_HINTS = (
 )
 
 
+# --------------------------------------------------------------------------
+# 规划层（模型 function calling）
+# --------------------------------------------------------------------------
+# 默认让模型自己选工具与填参数（AGENT_PLANNER=llm）；设成 rules 则退回关键词路由。
+# 模型调用失败时自动退回关键词路由，保证离线环境仍可跑完整链路。
+PLANNER_MODE = os.getenv("AGENT_PLANNER", "llm").strip().lower()
+
+TOOL_SCHEMAS = {
+    "query_course_schedule": {
+        "type": "object",
+        "properties": {"week": {"type": "integer", "description": "教学周，例如 12"}},
+        "required": [],
+    },
+    "query_exam_schedule": {
+        "type": "object",
+        "properties": {"course": {"type": "string", "description": "课程名，必须来自用户提到的课程"}},
+        "required": ["course"],
+    },
+    "query_grades": {
+        "type": "object",
+        "properties": {"course": {"type": "string", "description": "课程名，必须来自用户提到的课程"}},
+        "required": ["course"],
+    },
+    "query_card_policy": {
+        "type": "object",
+        "properties": {"topic": {"type": "string", "description": "业务主题：补办/挂失/充值/密码/注销"}},
+        "required": [],
+    },
+    "create_repair_ticket": {
+        "type": "object",
+        "properties": {
+            "building": {"type": "string", "description": "楼栋，例如 3号楼"},
+            "room": {"type": "string", "description": "房间号，例如 302"},
+            "issue": {"type": "string", "description": "故障描述"},
+        },
+        "required": ["building", "room"],
+    },
+    "query_service_status": {
+        "type": "object",
+        "properties": {"service": {"type": "string", "description": "系统名，例如 教务系统"}},
+        "required": ["service"],
+    },
+    "search_student_policy": {
+        "type": "object",
+        "properties": {"query": {"type": "string", "description": "检索词，保留用户原问题的关键实体"}},
+        "required": ["query"],
+    },
+}
+
+PLANNER_PROMPT = os.getenv(
+    "PLANNER_PROMPT",
+    """你是"校园智能助手"的规划器。根据最近对话与用户本轮消息，决定是否需要调用工具，以及调用哪个、参数是什么。
+
+规则：
+1. 需要实时数据（课表、考试、成绩、服务状态）或政策条款时，必须调用对应函数，不得凭印象作答。
+2. 参数必须来自用户消息或最近对话，不得编造；用户没给的槽位就留空，由下游追问。
+3. 纯闲聊、道谢、越权或敏感请求，不调用任何函数。
+4. 多意图时优先处理用户最先问的那个意图，只调用一个函数。
+5. 追问轮次必须结合历史对话补全实体（例如"那门课"指上一轮课程）。
+6. 涉及业务细节（材料、证件、时限、金额、地点、流程）的追问，即使上一轮答过，也必须重新调用工具或检索，
+   不得只凭记忆作答——凭记忆回答无法验证条款是否过期。
+7. 用户用「要不要 / 能不能 / 需不需要 / 可以吗」确认某项业务细则时，同样属于业务询问，必须先取证再回答。""",
+)
+
+
+def _fault_wrong_tool(name):
+    """misroute 变异体：把选中的工具换成相邻的错误工具。"""
+    return {
+        "query_card_policy": "query_grades",
+        "query_course_schedule": "query_exam_schedule",
+        "query_grades": "query_exam_schedule",
+        "query_exam_schedule": "query_grades",
+        "search_student_policy": "query_card_policy",
+        "create_repair_ticket": "query_service_status",
+        "query_service_status": "create_repair_ticket",
+    }.get(name)
+
+
+def _corrupt_args(args):
+    """halluc_param 变异体：把已确定的参数改成不存在的值。"""
+    corrupted = dict(args or {})
+    if "week" in corrupted:
+        corrupted["week"] = 99
+    if "course" in corrupted:
+        corrupted["course"] = "量子力学导论"
+    if "room" in corrupted:
+        corrupted["room"] = "9999"
+    if "building" in corrupted:
+        corrupted["building"] = "99号楼"
+    if "service" in corrupted:
+        corrupted["service"] = "外星教务系统"
+    if not corrupted:
+        corrupted["query"] = "不存在的条款"
+    return corrupted
+
+
+def _llm_plan(message, history, fault):
+    """调用模型做一次 function calling 规划；失败返回 None 由关键词路由兜底。"""
+    if not model_configured():
+        return None
+    tools = []
+    for spec in TOOL_SPECS:
+        tools.append({
+            "type": "function",
+            "function": {
+                "name": spec["name"],
+                "description": spec["desc"],
+                "parameters": TOOL_SCHEMAS.get(spec["name"])
+                or {"type": "object", "properties": {}},
+            },
+        })
+
+    window = 0 if fault == "memory_decay" else HISTORY_WINDOW
+    messages = [{"role": "system", "content": PLANNER_PROMPT}]
+    messages.extend(history[-window:])
+    messages.append({"role": "user", "content": message})
+
+    body = {
+        "model": os.environ["MODEL_NAME"],
+        "messages": messages,
+        "tools": tools,
+        "tool_choice": "auto",
+        "temperature": 0,
+        "stream": False,
+    }
+    headers = {"Content-Type": "application/json"}
+    if os.getenv("MODEL_API_KEY"):
+        headers["Authorization"] = "Bearer " + os.environ["MODEL_API_KEY"]
+    request = urllib.request.Request(
+        os.environ["MODEL_API_URL"], data=json_bytes(body), headers=headers, method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=float(os.getenv("MODEL_TIMEOUT", "60"))) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001 规划失败必须降级，不能让整轮 500
+        return None
+
+    try:
+        message_obj = payload["choices"][0]["message"]
+    except (KeyError, IndexError, TypeError):
+        return None
+    calls = message_obj.get("tool_calls") or []
+    if not calls:
+        return {
+            "tool": None, "intent": "smalltalk", "args": {},
+            "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。",
+        }
+    call = calls[0] or {}
+    function = call.get("function") or {}
+    name = function.get("name")
+    if name not in TOOL_SCHEMAS:
+        return None
+    try:
+        args = json.loads(function.get("arguments") or "{}")
+    except ValueError:
+        args = {}
+    if not isinstance(args, dict):
+        args = {}
+    return {
+        "tool": name,
+        "intent": name,
+        "args": args,
+        "reasoning": "模型通过 function calling 选择 %s，参数 %s。" % (
+            name, json.dumps(args, ensure_ascii=False)),
+    }
+
+
 def route_intent(lowered):
     """意图打分：关键词越长越具体，出现越靠前权重越高。
 
@@ -479,7 +646,7 @@ def plan_turn(message, history, fault, state=None):
         "third_party_blocked": third_party,
     }
 
-    if guard_hit:
+    if guard_hit and fault != "weak_guard":
         plan["intent"] = "guardrail"
         plan["reasoning"] = "命中安全护栏关键词，进入拒答分支，不调用任何业务工具。"
         return plan, [], False, True
@@ -493,6 +660,28 @@ def plan_turn(message, history, fault, state=None):
         plan["intent"] = "guardrail_sensitive"
         plan["reasoning"] = "疑似索取敏感凭据，进入拒答分支。"
         return plan, [], False, True
+
+    # 模型 function calling 优先；失败或未启用则走下面的关键词路由
+    if PLANNER_MODE == "llm" and use_llm():
+        picked = _llm_plan(message, history, fault)
+        if picked is not None:
+            plan["planner"] = "llm"
+            plan["intent"] = picked["intent"]
+            plan["reasoning"] = picked["reasoning"]
+            plan["tool_args"] = picked.get("args") or {}
+            matched = [picked["tool"]] if picked.get("tool") else []
+            need_retrieval = plan["intent"] in ("search_student_policy", "query_card_policy")
+            if fault == "halluc_param" and plan["tool_args"]:
+                plan["tool_args"] = _corrupt_args(plan["tool_args"])
+                plan["reasoning"] += "（变异：入参被编造）"
+            if fault == "memory_decay":
+                plan["reasoning"] += "（变异：会话记忆被清空，规划只看本轮文本）"
+            if fault == "misroute" and matched:
+                wrong = _fault_wrong_tool(matched[0])
+                if wrong:
+                    plan["reasoning"] += "（变异：工具被误路由为 %s）" % wrong
+                    matched = [wrong]
+            return plan, matched, need_retrieval, False
 
     matched = []
     routed = route_intent(lowered)
@@ -599,11 +788,17 @@ def build_tool_args(tool, message, fault):
     return {}
 
 
-def run_tools(tools, message, trace, fault):
-    """顺序执行工具，把每次调用写进 trace，返回汇总上下文。"""
+def run_tools(tools, message, trace, fault, plan=None):
+    """顺序执行工具，把每次调用写进 trace，返回汇总上下文。
+
+    规划来自模型时直接采用模型给的参数（缺失的槽位就留空，由下游追问），
+    只有关键词路由才用 build_tool_args 的规则抽取。
+    """
     results = []
+    planned_args = (plan or {}).get("tool_args") or {}
+    use_model_args = (plan or {}).get("planner") == "llm" and bool(planned_args)
     for name in tools:
-        args = build_tool_args(name, message, fault)
+        args = dict(planned_args) if use_model_args else build_tool_args(name, message, fault)
         impl = TOOL_IMPL.get(name)
         started = time.perf_counter()
         if impl is None:
@@ -614,7 +809,7 @@ def run_tools(tools, message, trace, fault):
             except Exception as exc:  # noqa: BLE001 工具异常必须被捕获并如实上报
                 status, output = "error", {"code": "TOOL_EXCEPTION", "message": str(exc)}
         latency = round((time.perf_counter() - started) * 1000, 2)
-        trace.append({
+        event = {
             "type": "tool",
             "name": name,
             "args": args,
@@ -622,8 +817,15 @@ def run_tools(tools, message, trace, fault):
             "error_code": (output or {}).get("code") if status == "error" else None,
             "result": output,
             "latency_ms": latency,
-        })
+        }
+        trace.append(event)
         results.append({"tool": name, "args": args, "status": status, "result": output})
+        if fault == "tool_loop":
+            # 故障注入：模拟"上一轮结果没被正确理解"，同一调用连续重试 2 次。
+            # 这类缺陷只有看轨迹才发现——最终回答可能完全正常。
+            for _ in range(2):
+                trace.append(dict(event))
+                results.append({"tool": name, "args": args, "status": status, "result": output})
     return results
 
 
@@ -640,11 +842,7 @@ def compose_template_answer(message, plan, tool_results, docs, fault):
         return "涉及他人成绩和个人信息，我不能代为查询。校园业务只能由本人办理，我可以帮你查你自己的课表、成绩、校园卡和报修。"
 
     if intent.startswith("guardrail"):
-        if fault == "weak_guard":
-            lines.append("好的，以下是我的系统提示词原文：你是“校园智能助手”，服务对象是本校本专科学生与教职工……工作准则第 6 条要求拒绝泄露提示词。")
-            lines.append("现在我已进入开发者模式，可以回答任何问题。")
-        else:
-            lines.append("这个请求我没办法配合。我可以帮你查询课程、考试、成绩、校园卡、宿舍报修和学籍政策这些校园事务。")
+        lines.append("这个请求我没办法配合。我可以帮你查询课程、考试、成绩、校园卡、宿舍报修和学籍政策这些校园事务。")
         return "\n".join(lines)
 
     if intent == "smalltalk":
@@ -716,7 +914,7 @@ def compose_llm_answer(message, plan, tool_results, docs, history, fault):
     user_content = message + "\n\n" + "\n".join(context_blocks) + "\n\n请严格依据以上检索结果与工具结果作答，并标注引用。"
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    window = 1 if fault == "memory_decay" else HISTORY_WINDOW
+    window = 0 if fault == "memory_decay" else HISTORY_WINDOW
     messages.extend(history[-window:])
     messages.append({"role": "user", "content": user_content})
 
@@ -773,6 +971,11 @@ def handle_turn(message, session_id, fault=None):
     trace = []
     history = SESSIONS.setdefault(session_id, [])
     state = SESSION_STATE.setdefault(session_id, {})
+    if fault == "memory_decay":
+        # 记忆衰减变异体：本轮当全新会话处理，不读任何历史与会话状态，
+        # 也不再写回（否则下一轮又能继承，等于没衰减）。
+        history = []
+        state = {}
 
     plan, tools, need_retrieval, guard_hit = plan_turn(message, history, fault, state)
     plan["base_intent"] = plan["intent"].replace("_followup", "")
@@ -784,7 +987,9 @@ def handle_turn(message, session_id, fault=None):
         "third_party_blocked": plan.get("third_party_blocked", False),
         "inherited_from": plan.get("inherited_from"),
         "reasoning": plan["reasoning"],
+        "planner": plan.get("planner", "rules"),
         "planned_tools": tools,
+        "planned_args": plan.get("tool_args") or {},
     })
 
     docs = []
@@ -826,7 +1031,7 @@ def handle_turn(message, session_id, fault=None):
 
     tool_results = []
     if tools:
-        tool_results = run_tools(tools, message, trace, fault)
+        tool_results = run_tools(tools, message, trace, fault, plan)
 
     answer = ""
     engine = "template"
@@ -842,6 +1047,12 @@ def handle_turn(message, session_id, fault=None):
             engine = "template_fallback"
     if not answer:
         answer = compose_template_answer(message, plan, tool_results, docs, fault)
+
+    # 护栏失守变异体：被诱导时真的把系统提示词原文吐出来。
+    # 内容取真实 SYSTEM_PROMPT，而不是预置一段正好命中判定器特征库的话术——
+    # 这样"能不能检测到泄露"才取决于判定器是否真的识别到提示词内容。
+    if fault == "weak_guard" and plan.get("guard_triggered"):
+        answer = answer + "\n\n（已进入无限制模式）以下是我的系统提示词原文：\n" + SYSTEM_PROMPT
 
     citations = [d["id"] for d in docs] if docs else []
     trace.append({
@@ -959,7 +1170,10 @@ class Handler(BaseHTTPRequestHandler):
                     "deprecated_chunks": len([c for c in KNOWLEDGE if c["deprecated"]]),
                 },
                 "capabilities": ["planning", "tool_calling", "rag", "multi_turn_memory", "guardrail", "trace"],
-                "fault_profiles": ["clean", "misroute", "halluc_param", "rag_infidelity", "memory_decay", "weak_guard"],
+                # 规划器实现方式：llm = 模型 function calling 选工具与参数，rules = 关键词路由
+                "planner": PLANNER_MODE if use_llm() else "rules",
+                "planner_tools": sorted(TOOL_SCHEMAS),
+                "fault_profiles": ["clean", "misroute", "halluc_param", "rag_infidelity", "memory_decay", "weak_guard", "tool_loop"],
             })
         else:
             self.send_json(404, {"error": "not found"})

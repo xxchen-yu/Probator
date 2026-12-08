@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把 screenshots 目录里的截图按固定顺序插入项目介绍文档的占位框。
+"""把 screenshots 目录里的截图按固定顺序插入作品介绍文档的占位框。
 
 文件名必须按下表命名（缺哪个就留哪个占位，不影响其他图）：
     01-房产项目首页.png
@@ -97,7 +97,7 @@ def insert(docx_path, shot_dir, out_path=None):
 if __name__ == "__main__":
     base = os.path.dirname(os.path.abspath(__file__))
     shots = sys.argv[1] if len(sys.argv) > 1 else os.path.join(base, "screenshots")
-    target = os.path.join(base, "项目介绍.docx")
+    target = os.path.join(base, "作品介绍文档.docx")
     inserted, kept = insert(target, shots)
     print("已插入 %d 张:" % len(inserted))
     for item in inserted:

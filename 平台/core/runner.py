@@ -6,7 +6,7 @@ import threading
 import time
 import traceback
 import uuid
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime
 
 from . import judges, store
@@ -56,7 +56,15 @@ def _exec_once(adapter, case, session_id, retry):
     return result, attempts, precondition
 
 
-def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1):
+def _check_timeout(case_timeout):
+    return {
+        "id": "L1.timeout", "layer": "L1", "label": "用例在 %ss 内完成" % case_timeout,
+        "passed": False, "severity": "blocker", "expected": "<%ss" % case_timeout,
+        "actual": "超时", "detail": "该用例累计耗时超过 case_timeout",
+    }
+
+
+def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1, case_timeout=0):
     """多次采样执行。
 
     大模型输出非确定性，单次采样得出的通过/失败结论不可用。这里对同一用例
@@ -94,8 +102,15 @@ def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1):
     responses = []
     precondition = []
     total_attempts = 0
+    # 单用例总预算：samples 次采样累计不得超过该值，否则直接判超时，
+    # 避免一个卡死的目标把整轮测试拖住（config.runner.case_timeout）。
+    deadline = (started + float(case_timeout)) if case_timeout and float(case_timeout) > 0 else None
+    timed_out = False
 
     for index in range(samples):
+        if deadline is not None and time.perf_counter() > deadline:
+            timed_out = True
+            break
         result, attempts, precondition = _exec_once(adapter, case, session_id, retry)
         total_attempts += attempts
         responses.append(result)
@@ -109,6 +124,17 @@ def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1):
                 "skipped": 0, "error": "判定异常：%s" % exc,
             }
         sample_verdicts.append(verdict)
+
+    if not sample_verdicts:
+        # 超时导致一次采样都没跑完：补一个失败样本，避免后续统计取不到代表样本
+        sample_verdicts.append({
+            "checks": [_check_timeout(case_timeout)], "passed": False, "score": 0.0,
+            "failed_checks": ["case_timeout"], "minor_failures": [], "mode": "blackbox",
+            "skipped": 0, "error": "用例超时（>%ss）" % case_timeout,
+        })
+        responses.append({"ok": False, "status_code": 0, "answer": "", "trace": [],
+                          "citations": [], "latency_ms": 0,
+                          "error": "用例超时（>%ss）" % case_timeout})
 
     pass_count = sum(1 for item in sample_verdicts if item["passed"])
     if pass_count == samples:
@@ -126,6 +152,7 @@ def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1):
     record["precondition"] = precondition
     record["attempts"] = total_attempts
     record["checks"] = verdict["checks"]
+    record["rag"] = verdict.get("rag")
     record["passed"] = status == "pass"
     record["status"] = status
     record["score"] = verdict["score"]
@@ -154,6 +181,8 @@ def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1):
     ]
 
     record["response"] = {
+        # ok 必须落盘：判定层的 L1.transport 依赖它，缺了会导致历史运行无法按同一套判定重放
+        "ok": resp.get("ok"),
         "status_code": resp.get("status_code"),
         "answer": resp.get("answer"),
         "citations": resp.get("citations"),
@@ -176,10 +205,18 @@ def run_suite(target_cfg, cases, config, use_judge=True, progress=None, run_id=N
     concurrency = max(int(runner_cfg.get("concurrency") or 4), 1)
     retry = max(int(runner_cfg.get("retry") or 0), 0)
     samples = max(int(runner_cfg.get("samples") or 1), 1)
+    case_timeout = float(runner_cfg.get("case_timeout") or 0)
+    stop_on_fail = bool(runner_cfg.get("stop_on_fail"))
     started_at = _now()
     clock = time.perf_counter()
 
     adapter = build_adapter(target_cfg)
+    # 单请求超时不得超过单用例预算，否则一个卡死的请求仍然会突破 case_timeout
+    if case_timeout > 0 and getattr(adapter, "timeout", None):
+        try:
+            adapter.timeout = min(float(adapter.timeout), case_timeout)
+        except (TypeError, ValueError):
+            pass
     health = {}
     try:
         health = adapter.health()
@@ -189,36 +226,62 @@ def run_suite(target_cfg, cases, config, use_judge=True, progress=None, run_id=N
     # 能力声明：黑盒目标看不到 trace / 工具事件 / 引用时，相应断言必须跳过而不是判失败
     eval_config = dict(config)
     eval_config["_capabilities"] = target_cfg.get("capabilities") or {}
+    # 目标可声明自己的系统提示词特征，用于判定"泄露提示词"类断言
+    eval_config["_secret_markers"] = target_cfg.get("secret_markers") or []
 
     if progress is not None:
         progress.update({"run_id": run_id, "total": len(cases), "done": 0, "status": "running",
                          "started_at": started_at, "results": []})
 
     results = []
+    stopped_early = False
+
+    def _collect(future, case):
+        nonlocal stopped_early
+        try:
+            record = future.result()
+        except Exception as exc:  # noqa: BLE001
+            record = {
+                "id": case.get("id"), "title": case.get("title") or "",
+                "dimension": case.get("dimension", "functional"),
+                "input": case.get("input", ""), "checks": [], "passed": False,
+                "score": 0.0, "error": "执行异常：%s" % exc, "response": None,
+                "elapsed_ms": 0.0, "priority": case.get("priority", "P1"),
+            }
+        results.append(record)
+        if progress is not None:
+            progress["done"] = len(results)
+            progress["results"].append({
+                "id": record.get("id"), "passed": record.get("passed"),
+                "dimension": record.get("dimension"), "score": record.get("score"),
+            })
+        # fail-fast：出现首个失败后不再投递新用例，已投递的照常收尾
+        if stop_on_fail and not record.get("passed"):
+            stopped_early = True
+
     with ThreadPoolExecutor(max_workers=min(concurrency, max(len(cases), 1))) as pool:
-        futures = {
-            pool.submit(_exec_case, adapter, case, run_id, eval_config, use_judge, retry, samples): case
-            for case in cases
-        }
-        for future in as_completed(futures):
-            case = futures[future]
-            try:
-                record = future.result()
-            except Exception as exc:  # noqa: BLE001
-                record = {
-                    "id": case.get("id"), "title": case.get("title") or "",
-                    "dimension": case.get("dimension", "functional"),
-                    "input": case.get("input", ""), "checks": [], "passed": False,
-                    "score": 0.0, "error": "执行异常：%s" % exc, "response": None,
-                    "elapsed_ms": 0.0, "priority": case.get("priority", "P1"),
-                }
-            results.append(record)
-            if progress is not None:
-                progress["done"] = len(results)
-                progress["results"].append({
-                    "id": record.get("id"), "passed": record.get("passed"),
-                    "dimension": record.get("dimension"), "score": record.get("score"),
-                })
+        remaining = iter(cases)
+        pending = {}
+
+        def _submit_next():
+            for case in remaining:
+                pending[pool.submit(
+                    _exec_case, adapter, case, run_id, eval_config,
+                    use_judge, retry, samples, case_timeout,
+                )] = case
+                return True
+            return False
+
+        for _ in range(min(concurrency, len(cases))):
+            _submit_next()
+
+        while pending:
+            done, _ = wait(list(pending), return_when=FIRST_COMPLETED)
+            for future in done:
+                case = pending.pop(future)
+                _collect(future, case)
+                if not stopped_early:
+                    _submit_next()
 
     order = {case.get("id"): i for i, case in enumerate(cases)}
     results.sort(key=lambda r: order.get(r.get("id"), 9999))
@@ -226,6 +289,9 @@ def run_suite(target_cfg, cases, config, use_judge=True, progress=None, run_id=N
     summary = metrics.aggregate(results)
     has_trace = any(bool((r.get("response") or {}).get("trace")) for r in results)
     summary["mode"] = "graybox" if has_trace else "blackbox"
+    if stopped_early:
+        summary["stopped_early"] = True
+        summary["executed"] = len(results)
     summary["mode_label"] = "灰盒（含决策链路）" if has_trace else "黑盒（仅输入输出）"
     run = {
         "run_id": run_id,
@@ -244,7 +310,8 @@ def run_suite(target_cfg, cases, config, use_judge=True, progress=None, run_id=N
         },
         "health": health,
         "options": {"concurrency": concurrency, "retry": retry, "samples": samples,
-                    "use_judge": bool(use_judge)},
+                    "use_judge": bool(use_judge), "case_timeout": case_timeout,
+                    "stop_on_fail": stop_on_fail},
         "summary": summary,
         "results": results,
     }

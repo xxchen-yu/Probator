@@ -80,7 +80,7 @@ a{color:var(--brand);text-decoration:none}
 aside{
   background:var(--panel);border-right:1px solid var(--line);
   padding:18px 16px;display:flex;flex-direction:column;gap:16px;
-  position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto;
+  position:sticky;top:64px;height:calc(100vh - 64px);overflow:hidden;
 }
 main{padding:20px 24px 60px;min-width:0}
 
@@ -116,7 +116,14 @@ select:focus,input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--br
 .side-title{font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--faint);text-transform:uppercase}
 
 /* 历史 */
-.hist{display:flex;flex-direction:column;gap:6px}
+.hist{display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-height:0;
+  overflow-y:auto;padding-right:4px}
+.hist::-webkit-scrollbar{width:6px}
+.hist::-webkit-scrollbar-thumb{background:#d9dee7;border-radius:3px}
+.hist::-webkit-scrollbar-thumb:hover{background:#c6cdd9}
+.hist::-webkit-scrollbar-track{background:transparent}
+.hist-group{font-size:10.5px;color:var(--faint);letter-spacing:.4px;padding:9px 2px 1px;font-weight:600}
+.hist-group:first-child{padding-top:2px}
 .hist-item{
   padding:8px 10px;border-radius:8px;border:1px solid transparent;cursor:pointer;
   display:flex;flex-direction:column;gap:2px;transition:background .12s;
@@ -137,14 +144,28 @@ select:focus,input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--br
 .hist-item.active .del{background:rgba(255,255,255,.7)}
 
 /* 左栏设置区 */
-.side-bottom{margin-top:auto;padding-top:14px;border-top:1px solid var(--line-soft);
-  display:flex;flex-direction:column;gap:8px}
+.side-bottom{margin-top:0;padding-top:12px;border-top:1px solid var(--line-soft);
+  display:flex;flex-direction:column;gap:8px;flex:0 0 auto}
 .tool-btn{display:flex;align-items:center;gap:8px;width:100%;padding:8px 11px;
   border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;
   font-size:12.5px;color:var(--muted);font-weight:500;transition:all .15s}
 .tool-btn:hover{border-color:#f0c9c9;background:var(--bad-soft);color:var(--bad)}
 .tool-btn .ic{font-size:13px}
 .tool-btn.tool-accent:hover{border-color:#cfdcfd;background:var(--brand-soft);color:var(--brand)}
+
+/* 工具箱：两列卡片，和下面真正的"设置"分开 */
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tool-card{display:flex;flex-direction:column;gap:5px;padding:9px 10px;
+  border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer;
+  font:inherit;text-align:left;color:var(--text);
+  transition:border-color .15s,background .15s,transform .12s,box-shadow .15s}
+.tool-card:hover{border-color:#cfdcfd;background:var(--brand-soft);transform:translateY(-1px);
+  box-shadow:0 2px 8px rgba(47,107,237,.08)}
+.tool-card:active{transform:translateY(0)}
+.tool-card .ic{font-size:14px;line-height:1;color:var(--brand)}
+.tool-card .lb{font-size:11.5px;font-weight:600;letter-spacing:.1px;white-space:nowrap}
+.tool-card.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px}
+.tool-card.wide .hint{margin-left:auto;font-size:10.5px;color:var(--faint);font-weight:500}
 
 /* 变异体校准 */
 .calib-config{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
@@ -235,15 +256,15 @@ select:focus,input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--br
 .chip.ok{background:var(--ok-soft);color:var(--ok)}
 
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-  box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
-.panel-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line-soft)}
+  box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+.panel-head{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line-soft)}
 .panel-head h3{margin:0;font-size:14px;font-weight:700}
 .panel-head .sub{font-size:12px;color:var(--faint)}
 .panel-body{padding:16px}
 
 /* 维度 */
 .dims{display:flex;flex-direction:column;gap:11px}
-.dim{display:grid;grid-template-columns:120px 1fr 92px;gap:12px;align-items:center}
+.dim{display:grid;grid-template-columns:128px 1fr 176px;gap:12px;align-items:center}
 .dim .name{font-size:13px;font-weight:600}
 .dim .name em{font-style:normal;color:var(--faint);font-weight:400;font-size:11px}
 .bar{height:8px;border-radius:6px;background:#eef1f5;overflow:hidden}
@@ -251,8 +272,10 @@ select:focus,input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--br
 .bar.ok > i{background:var(--ok)}
 .bar.bad > i{background:var(--bad)}
 .bar.warn > i{background:var(--warn)}
-.dim .val{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.dim .val{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;
+  font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--muted);line-height:1.35}
 .dim .val b{color:var(--text);font-size:13px}
+.dim .val .ckn{color:var(--faint);font-size:11px;white-space:nowrap}
 
 /* 三层 */
 .layers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
@@ -279,7 +302,7 @@ tbody tr:hover{background:#f8fafd}
 td.id{font-family:Consolas,Menlo,monospace;font-size:12px;white-space:nowrap;font-weight:600}
 td.title .t{font-weight:500}
 td.title .cause{font-size:11px;color:var(--faint);margin-top:2px}
-.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:5px;font-weight:600;background:#eef1f6;color:#475569}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:5px;font-weight:600;background:#eef1f6;color:#475569;white-space:nowrap}
 .tag.pass{background:var(--ok-soft);color:var(--ok)}
 .tag.fail{background:var(--bad-soft);color:var(--bad)}
 .tag.flaky{background:var(--warn-soft);color:var(--warn)}
@@ -470,8 +493,8 @@ td.title .cause{font-size:11px;color:var(--faint);margin-top:2px}
 
 /* 结论摘要 */
 .hero-right{display:flex;flex-direction:column;gap:11px;min-width:0}
-.verdict{display:flex;align-items:flex-start;gap:9px;padding:10px 13px;border-radius:9px;
-  background:#fafbfd;border:1px solid var(--line-soft);font-size:12.5px;line-height:1.6;color:var(--muted)}
+.verdict{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-radius:8px;
+  background:#fafbfd;border:1px solid var(--line-soft);font-size:12px;line-height:1.55;color:var(--muted)}
 .verdict b{color:var(--text);font-weight:700}
 .verdict .ic{font-weight:800;flex:0 0 auto;line-height:1.5}
 .verdict.ok{background:var(--ok-soft);border-color:#cdeada;color:#0f6b49}
@@ -631,8 +654,255 @@ aside::-webkit-scrollbar-thumb:hover,.drawer-body::-webkit-scrollbar-thumb:hover
   aside{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
   .hero{grid-template-columns:1fr}
   .layers{grid-template-columns:1fr}
-  .dim{grid-template-columns:96px 1fr 84px}
+  .dim{grid-template-columns:104px 1fr 150px}
 }
+
+/* ================= 结果页 · 信息条 / KPI / 趋势 / 右栏 / 状态栏 ================= */
+
+/* 顶栏模块导航（参考桌面应用） */
+.modnav{display:flex;align-items:center;gap:2px;margin-left:20px;min-width:0;overflow:hidden}
+.modnav .tab{padding:6px 12px;border-radius:8px;border:none;background:none;cursor:pointer;
+  font-size:13px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px;
+  transition:background .12s,color .12s;white-space:nowrap}
+.modnav .tab:hover{background:#f2f4f8;color:var(--text)}
+.modnav .tab.on{background:var(--brand-soft);color:var(--brand)}
+.modnav .tab.on::after{display:none}
+.modnav .tab .n{font-size:10.5px;font-weight:700;padding:0 6px;border-radius:20px;
+  background:#eef1f6;color:#5a6478}
+.modnav .tab.on .n{background:#fff;color:var(--brand)}
+.modnav .tab .n.bad{background:var(--bad-soft);color:var(--bad)}
+.gsearch{display:flex;align-items:center;gap:6px;width:270px;padding:5px 10px;
+  background:#f4f6f9;border:1px solid var(--line-soft);border-radius:8px;transition:all .15s}
+.gsearch:focus-within{background:#fff;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.gsearch .ic{color:var(--faint);font-size:13px}
+.gsearch input{border:none;background:none;outline:none;font-size:12px;width:100%;color:var(--text)}
+.gsearch input::placeholder{color:var(--faint)}
+/* 面包屑 */
+.crumb{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--faint);margin-bottom:8px}
+.crumb b{color:var(--text);font-weight:600}
+.crumb .sep{color:#c8cfda}
+.crumb .act{margin-left:auto;color:var(--brand);font-weight:600;cursor:pointer}
+@media (max-width:1200px){ .gsearch{display:none} .modnav{margin-left:12px} }
+
+/* 运行头：左目标名，右采集元信息 */
+.runhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+.runhead .lhs{display:flex;align-items:center;gap:9px;min-width:0}
+.runhead .tname{font-size:16.5px;font-weight:800;letter-spacing:-.3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
+.runhead .rhs{margin-left:auto;display:flex;align-items:center;gap:0}
+.metaitem{display:flex;align-items:baseline;gap:5px;padding:0 13px;border-right:1px solid var(--line-soft)}
+.metaitem:first-child{padding-left:0}
+.metaitem:last-child{border-right:none;padding-right:0}
+.metaitem .k{color:var(--faint);font-size:10.5px;letter-spacing:.3px;white-space:nowrap}
+.metaitem .v{color:var(--text);font-weight:700;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.runhead .act{margin-left:13px;display:inline-flex;align-items:center;gap:5px;
+  font-size:11.5px;font-weight:600;color:var(--brand);padding:5px 10px;border-radius:7px;
+  border:1px solid #d6e2fd;background:var(--brand-soft);white-space:nowrap}
+.runhead .act:hover{background:#dfe9fe}
+
+/* 分数字 + KPI 横条：整块像一根仪表条，用竖线分隔 */
+.hero{display:grid;grid-template-columns:206px minmax(0,1fr);gap:0;align-items:stretch;
+  padding:0;overflow:hidden}
+.hero .scorecell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  padding:16px 14px;background:#fbfcfe;border-right:1px solid var(--line-soft)}
+.hero .ring{width:112px;height:112px;margin:0}
+.hero .ring::after{inset:9px}
+.hero .ring .num{font-size:31px}
+.hero .ring .unit{font-size:11px;margin-top:2px}
+.gradeline{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.gradeline b{font-size:12px;font-weight:800}
+.gradeline .delta{font-variant-numeric:tabular-nums;font-weight:700;padding:1px 6px;border-radius:5px;
+  background:#eef1f6;color:var(--muted)}
+.gradeline .delta.up{background:var(--ok-soft);color:var(--ok)}
+.gradeline .delta.down{background:var(--bad-soft);color:var(--bad)}
+
+.hero .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));
+  gap:0;align-items:stretch;padding:0;background:var(--panel)}
+.hero .kpi{background:none;border:none;border-left:1px solid var(--line-soft);border-radius:0;
+  padding:17px 15px;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+.hero .kpi:first-child{border-left:none}
+.hero .kpi:hover{background:#fcfdff;transform:none;border-color:var(--line-soft)}
+.hero .kpi .k{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.hero .kpi .v{font-size:23px;font-weight:800;letter-spacing:-.6px;line-height:1.15;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero .kpi .sub{font-size:10.5px;color:var(--faint);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+
+/* 趋势图 */
+.seg{display:inline-flex;align-items:center;background:#f0f3f8;border:1px solid var(--line-soft);
+  border-radius:8px;padding:2px;gap:1px}
+.seg button{border:none;background:none;padding:4px 10px;border-radius:6px;cursor:pointer;
+  font-size:11.5px;font-weight:600;color:var(--muted);transition:all .13s;white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(16,24,40,.1)}
+.trend{padding:6px 10px 4px}
+.trend svg{display:block;width:100%;height:auto}
+.trend .gl{stroke:#eef1f5;stroke-width:1}
+.trend .ax{fill:#9aa2b1;font-size:10px;font-variant-numeric:tabular-nums}
+.trend .ln{fill:none;stroke:var(--brand);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.trend .band{fill:#eaf0fe}
+.trend .mean{stroke:#a9b6cc;stroke-width:1.2;stroke-dasharray:4 4}
+.trend .pt{fill:#fff;stroke:var(--brand);stroke-width:1.6}
+.trend .pt.cur{fill:var(--brand);stroke:#fff;stroke-width:2}
+.trend .vl{fill:var(--text);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.trend .badge{fill:var(--brand-soft);stroke:#cfdcfd}
+.legend{display:flex;gap:16px;padding:0 18px 14px;font-size:11px;color:var(--faint);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center}
+.legend i{display:inline-block;width:15px;height:3px;border-radius:2px;margin-right:6px;
+  vertical-align:middle;background:var(--brand)}
+.legend i.dash{background:repeating-linear-gradient(90deg,#a9b6cc 0 4px,transparent 4px 8px)}
+.legend i.band{height:10px;border-radius:2px;background:#eaf0fe;border:1px solid #dbe6fd}
+
+/* 双色维度条：通过段 + 未通过段 */
+.bar{display:flex}
+.bar > i{flex:0 0 auto}
+.bar > i.rest{background:#f7e2e2}
+.bar.ok > i.rest{background:#f7e2e2}
+
+/* 总览两栏 + 右栏 */
+.ov{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.ov-main{min-width:0}
+.rail{display:flex;flex-direction:column;gap:14px;position:sticky;top:78px;min-width:0}
+.rail .panel{margin-bottom:0}
+.rail-list{display:flex;flex-direction:column}
+.rail-item{display:flex;align-items:center;gap:8px;padding:8px 14px;
+  border-bottom:1px solid var(--line-soft);cursor:pointer;transition:background .12s}
+.rail-item:last-child{border-bottom:none}
+.rail-item:hover{background:#f7faff}
+.rail-item .tm{font-size:10.5px;color:var(--faint);font-family:Consolas,Menlo,monospace;flex:0 0 auto}
+.rail-item .tt{flex:1;min-width:0;font-size:12px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-item .sc{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.rail-item.cur{background:var(--brand-soft)}
+.rail-item.cur .tt{color:var(--brand);font-weight:600}
+.defect-item{display:flex;align-items:flex-start;gap:8px;padding:9px 14px;
+  border-bottom:1px solid var(--line-soft);cursor:pointer;transition:background .12s}
+.defect-item:last-child{border-bottom:none}
+.defect-item:hover{background:#f7faff}
+.defect-item .cid{font:700 10.5px/1.7 Consolas,Menlo,monospace;color:var(--brand);
+  background:var(--brand-soft);border-radius:4px;padding:0 5px;flex:0 0 auto}
+.defect-item .tx{min-width:0;flex:1}
+.defect-item .tx .t1{font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.defect-item .tx .t2{font-size:10.5px;color:var(--faint);margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-empty{padding:20px 14px;text-align:center;font-size:11.5px;color:var(--faint)}
+
+/* 底部状态栏 */
+
+
+/* 能力覆盖卡 */
+.caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.cap{border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;background:#fafbfd}
+.cap .t{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.cap .t b{font-size:13px}
+.cap .t span{font-size:11px;color:var(--faint);white-space:nowrap}
+.cap .r{font-size:26px;font-weight:800;letter-spacing:-.6px;margin-top:6px;font-variant-numeric:tabular-nums}
+.cap .r.ok{color:var(--ok)} .cap .r.bad{color:var(--bad)} .cap .r.warn{color:var(--warn)}
+.cap .d{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cap .d span{font-size:10.5px;color:#4a5464;background:#fff;border:1px solid var(--line-soft);
+  border-radius:5px;padding:2px 6px;font-variant-numeric:tabular-nums}
+
+/* 面板内子区块 */
+.subsec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.subsec-h{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.subsec-h b{font-size:13px}
+.subsec-h span{font-size:11px;color:var(--faint)}
+/* 右栏摘要行 */
+.meta-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding:6px 14px;border-bottom:1px solid var(--line-soft);font-size:11.5px}
+.meta-row:last-child{border-bottom:none}
+.meta-row .k{color:var(--faint)}
+.meta-row .v{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+/* RAG 检索质量卡 */
+.ragq{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.ragq .c{border:1px solid var(--line-soft);border-radius:9px;padding:11px 13px;background:#fafbfd}
+.ragq .c .k{font-size:11px;color:var(--muted);white-space:nowrap}
+.ragq .c .v{font-size:20px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.ragq .c .s{font-size:10.5px;color:var(--faint);margin-top:2px;line-height:1.4}
+.ragq .c.ok .v{color:var(--ok)}
+.ragq .c.bad .v{color:var(--bad)}
+.ragq .c.warn .v{color:var(--warn)}
+
+.statusbar{position:sticky;bottom:0;z-index:22;display:flex;align-items:center;
+  height:34px;padding:0 20px;background:rgba(255,255,255,.93);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);
+  font-variant-numeric:tabular-nums}
+.sb{display:flex;align-items:center;gap:7px;padding:0 14px;border-right:1px solid var(--line-soft);
+  white-space:nowrap}
+.sb:first-child{padding-left:0}
+.sb b{color:var(--text);font-weight:700}
+.sb .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);
+  box-shadow:0 0 0 3px rgba(18,133,90,.12);flex:0 0 auto}
+.sb .dot.bad{background:var(--bad);box-shadow:0 0 0 3px rgba(192,43,43,.12)}
+.sb-right{margin-left:auto;border-right:none;padding-right:0;gap:16px}
+.minibar{width:52px;height:4px;border-radius:3px;background:#eef1f5;overflow:hidden;flex:0 0 auto}
+.minibar i{display:block;height:100%;border-radius:3px;background:var(--brand);
+  transition:width .5s cubic-bezier(.22,.61,.36,1)}
+
+@media (max-width:1180px){
+  .ov{grid-template-columns:1fr}
+  .rail{position:static;flex-direction:row;flex-wrap:wrap}
+  .rail .panel{flex:1 1 260px}
+}
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr}
+  .hero .scorecell{border-right:none;border-bottom:1px solid var(--line-soft);
+    flex-direction:row;gap:14px}
+  .hero .kpis{grid-template-columns:repeat(2,1fr)}
+  .hero .kpi:nth-child(odd){border-left:none}
+  .runhead .rhs{width:100%;margin-left:0;flex-wrap:wrap;gap:6px}
+  .statusbar{display:none}
+}
+
+/* ================= 设计收敛：4px 间距尺度 / 统一字阶 / 去重阴影 ================= */
+:root{
+  --bg:#f5f6f8; --line:#e6e9ef; --line-soft:#eff1f5;
+  --text:#101828; --muted:#667085; --faint:#98a2b3;
+  --radius:12px; --shadow:0 1px 2px rgba(16,24,40,.03);
+}
+body{font-size:13.5px;line-height:1.55}
+.shell{grid-template-columns:264px 1fr}
+aside{padding:16px 12px}
+.btn{padding:9px 14px;border-radius:8px}
+.btn-primary{box-shadow:none}
+.panel{margin-bottom:12px;box-shadow:none;border-color:var(--line)}
+.panel-head{padding:12px 16px}
+.panel-head h3{font-size:13.5px;font-weight:700;letter-spacing:-.1px}
+.panel-head .sub{font-size:11.5px}
+.panel-body{padding:16px}
+.runhead{margin-bottom:12px}
+.runhead .tname{font-size:18px;letter-spacing:-.4px}
+.metaitem{padding:0 12px}
+.metaitem .k{font-size:10.5px}
+.metaitem .v{font-size:12px}
+.hero .ring{width:104px;height:104px}
+.hero .ring .num{font-size:29px}
+.hero .kpi{padding:16px}
+.hero .kpi .v{font-size:22px;letter-spacing:-.4px;font-weight:750}
+.hero .kpi .k{font-size:11px}
+.hero .kpi .sub{font-size:10.5px}
+.verdict{font-size:12px;padding:8px 12px;border-radius:8px}
+.tabs{gap:2px}
+.tab{padding:8px 14px 9px;font-size:13px}
+.dim{grid-template-columns:120px 1fr 184px;gap:12px}
+.dim .name{font-size:12.5px}
+.dim .val b{font-size:12.5px}
+.caps{gap:8px}
+.cap{padding:12px 14px;border-radius:10px}
+.cap .r{font-size:24px;margin-top:4px}
+.ragq{gap:8px}
+.ragq .c{padding:10px 12px;border-radius:8px}
+.ragq .c .v{font-size:18px}
+.rail{gap:12px}
+.rail-item{padding:8px 14px}
+.defect-item{padding:8px 14px}
+.meta-row{padding:6px 14px}
+.chip{font-size:10.5px;padding:3px 8px}
+.statusbar{height:32px;font-size:11px}
+@media (max-width:960px){ .shell{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -642,8 +912,13 @@ aside::-webkit-scrollbar-thumb:hover,.drawer-body::-webkit-scrollbar-thumb:hover
     <span class="wordmark" aria-label="Probator">Pr<span class="ring-o" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#dbe3f2" stroke-width="4"/><circle class="arc" cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="42 57" transform="rotate(-90 12 12)"/></svg></span>bator</span>
     <small>智能体回归测试与上线门禁</small>
   </div>
+  <div class="modnav" id="modnav"></div>
   <span class="pill" id="health"><span class="dot"></span>检测中…</span>
   <div class="spacer"></div>
+  <label class="gsearch" id="gsearch">
+    <span class="ic">⌕</span>
+    <input id="gsearchInput" type="search" placeholder="搜索用例 / 根因，回车跳到用例页">
+  </label>
   <button class="xbtn" id="llmBtn" title="AI 模型设置">⚙</button>
   <span class="pill" id="runstate" style="display:none"></span>
 </header>
@@ -658,13 +933,28 @@ aside::-webkit-scrollbar-thumb:hover,.drawer-body::-webkit-scrollbar-thumb:hover
     <div class="hist" id="hist"></div>
 
     <div class="side-bottom">
-      <div class="side-title">设置</div>
-      <button class="tool-btn tool-accent" id="genBtn">
-        <span class="ic">✧</span><span>AI 生成用例</span>
-      </button>
-      <button class="tool-btn tool-accent" id="calibBtn">
-        <span class="ic">◈</span><span>变异体校准</span>
-      </button>
+      <div class="side-title">工具箱</div>
+      <div class="tool-grid">
+        <button class="tool-card" id="genBtn">
+          <span class="ic">✧</span><span class="lb">AI 生成用例</span>
+        </button>
+        <button class="tool-card" id="calibBtn">
+          <span class="ic">◈</span><span class="lb">变异体校准</span>
+        </button>
+        <button class="tool-card" id="minBtn">
+          <span class="ic">✂</span><span class="lb">最小化复现</span>
+        </button>
+        <button class="tool-card" id="stabBtn">
+          <span class="ic">◎</span><span class="lb">判定稳定性</span>
+        </button>
+        <button class="tool-card" id="auditBtn">
+          <span class="ic">☑</span><span class="lb">用例体检</span>
+        </button>
+        <button class="tool-card" id="cmpBtn">
+          <span class="ic">⇄</span><span class="lb">多运行对比</span>
+        </button>
+      </div>
+      <div class="side-title" style="margin-top:10px">设置</div>
       <button class="tool-btn" id="clearRunsBtn">
         <span class="ic">🗑</span><span>清空历史运行</span>
       </button>
@@ -683,6 +973,11 @@ aside::-webkit-scrollbar-thumb:hover,.drawer-body::-webkit-scrollbar-thumb:hover
     </div>
   </main>
 </div>
+
+<footer class="statusbar" id="statusbar">
+  <span class="sb"><span class="dot"></span>平台就绪</span>
+  <span class="sb">等待运行记录</span>
+</footer>
 
 <div class="setup-mask" id="setupMask">
   <div class="setup" id="setupCard">
@@ -878,6 +1173,122 @@ aside::-webkit-scrollbar-thumb:hover,.drawer-body::-webkit-scrollbar-thumb:hover
     <div class="setup-foot">
       <button class="btn btn-ghost" id="cfCancel">取消</button>
       <button class="btn btn-primary" id="cfOk">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="setup-mask" id="auditMask">
+  <div class="setup" style="width:min(900px,100%)">
+    <div class="setup-head">
+      <div>
+        <h3>用例体检</h3>
+        <div class="sub">覆盖矩阵 + 质量问题：这套用例是否覆盖了智能体的核心维度与特有风险</div>
+      </div>
+      <button class="xbtn" id="auditClose">✕</button>
+    </div>
+    <div class="setup-body">
+      <div class="setblock">
+        <label>用例集</label>
+        <select id="auditFile"></select>
+        <div class="sethint">纯静态分析：不调用被测对象，也不花模型调用</div>
+      </div>
+      <div id="auditOut" style="margin-top:14px"></div>
+    </div>
+    <div class="setup-foot">
+      <span class="sethint" style="margin-right:auto">风险归类按标题/根因关键词，属启发式，可人工复核</span>
+      <button class="btn btn-ghost" id="auditCancel">关闭</button>
+      <button class="btn btn-primary" id="auditStartBtn">重新体检</button>
+    </div>
+  </div>
+</div>
+
+<div class="setup-mask" id="cmpMask">
+  <div class="setup" style="width:min(880px,100%)">
+    <div class="setup-head">
+      <div>
+        <h3>多运行对比</h3>
+        <div class="sub">同一套用例打多个目标/多个版本：谁是第一、差在哪一维、哪些用例只有它过</div>
+      </div>
+      <button class="xbtn" id="cmpClose">✕</button>
+    </div>
+    <div class="setup-body">
+      <div class="setblock full">
+        <label>选择运行记录（2–8 份，第一份作为基准）</label>
+        <div id="cmpRuns" style="max-height:190px;overflow:auto;border:1px solid #e7eaf0;border-radius:8px;padding:8px 10px"></div>
+      </div>
+      <div id="cmpOut" style="margin-top:16px"></div>
+    </div>
+    <div class="setup-foot">
+      <span class="sethint" style="margin-right:auto">用例集不同时只比较交集，并给出提示</span>
+      <button class="btn btn-ghost" id="cmpCancel">关闭</button>
+      <button class="btn btn-primary" id="cmpStartBtn">开始对比</button>
+    </div>
+  </div>
+</div>
+
+<div class="setup-mask" id="minMask">
+  <div class="setup" style="width:min(760px,100%)">
+    <div class="setup-head">
+      <div>
+        <h3>失败用例最小化</h3>
+        <div class="sub">把失败用例缩到仍能复现的最短输入：同一组失败断言、同一工具序列</div>
+      </div>
+      <button class="xbtn" id="minClose">✕</button>
+    </div>
+    <div class="setup-body">
+      <div class="setblock">
+        <label>运行记录（只列有失败的）</label>
+        <select id="minRun"></select>
+      </div>
+      <div class="setblock">
+        <label>失败用例</label>
+        <select id="minCase"></select>
+      </div>
+      <div id="minOut" style="margin-top:16px"></div>
+    </div>
+    <div class="setup-foot">
+      <span class="sethint" id="minNote" style="margin-right:auto">最小化会重新调用被测对象若干次（通常 5–20 次）</span>
+      <button class="btn btn-ghost" id="minCancel">关闭</button>
+      <button class="btn btn-primary" id="minStartBtn">开始最小化</button>
+    </div>
+  </div>
+</div>
+
+<div class="setup-mask" id="stabMask">
+  <div class="setup" style="width:min(720px,100%)">
+    <div class="setup-head">
+      <div>
+        <h3>判定稳定性</h3>
+        <div class="sub">固定已落盘的响应，重复判定 N 次：同一回答两次结论不同 = 判定器自身在抖</div>
+      </div>
+      <button class="xbtn" id="stabClose">✕</button>
+    </div>
+    <div class="setup-body">
+      <div class="setblock">
+        <label>运行记录</label>
+        <select id="stabRun"></select>
+      </div>
+      <div class="setblock">
+        <label>取样条数</label>
+        <select id="stabLimit">
+          <option value="8">8 条（快）</option>
+          <option value="12" selected>12 条</option>
+          <option value="20">20 条</option>
+        </select>
+      </div>
+      <div class="setblock">
+        <label>每条重复判定</label>
+        <select id="stabRepeats">
+          <option value="2">2 次</option>
+          <option value="3" selected>3 次</option>
+        </select>
+      </div>
+      <div id="stabOut" style="margin-top:16px"></div>
+    </div>
+    <div class="setup-foot">
+      <span class="sethint" style="margin-right:auto">只调用判定模型，不重跑被测对象</span>
+      <button class="btn btn-ghost" id="stabCancel">关闭</button>
+      <button class="btn btn-primary" id="stabStartBtn">开始检测</button>
     </div>
   </div>
 </div>
@@ -1204,6 +1615,11 @@ function toast(msg){
   clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, 2400);
 }
 function fmt(n){ return n == null ? '–' : String(n); }
+function fmtMs(v){
+  v = Number(v) || 0;
+  if (v <= 0) return '0 ms';
+  return v >= 1000 ? (Math.round(v / 100) / 10) + ' s' : Math.round(v) + ' ms';
+}
 function pct(n){ return n == null ? '–' : (Math.round(n*10)/10) + '%'; }
 function statusOf(r){ return r.status || (r.passed ? 'pass' : 'fail'); }
 function gradeColor(v){
@@ -1218,16 +1634,20 @@ var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce
 /* 通用缓动补间：用 rAF 而非定时器，跟随屏幕刷新率 */
 function tweenNumber(from, to, ms, onUpdate){
   if (RM){ onUpdate(to); return; }
-  var start = 0;
+  var start = 0, done = false;
   var dur = Math.max(16, ms);
   function frame(ts){
+    if (done) return;
     if (!start) start = ts;
     var t = Math.min(1, (ts - start) / dur);
+    if (t >= 1) done = true;
     var e = 1 - Math.pow(1 - t, 3);          /* easeOutCubic */
-    onUpdate(from + (to - from) * e);
-    if (t < 1) requestAnimationFrame(frame);
+    onUpdate(done ? to : from + (to - from) * e);
+    if (!done) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  /* 后台标签页 / 无头浏览器里 rAF 会被节流，兜底直接落到终值 */
+  setTimeout(function(){ if (!done){ done = true; onUpdate(to); } }, dur + 200);
 }
 
 /* 视图切换：支持 View Transitions 时做交叉淡入，否则直接渲染 */
@@ -1293,7 +1713,7 @@ function verdictOf(s){
     bits.push('共 <b>' + failed + '</b> 条用例未通过，可在下方用例表逐条查看');
   }
   if (s.skipped_checks > 0){
-    bits.push('<b>' + s.skipped_checks + '</b> 项断言因目标能力不足被跳过，未计入通过率');
+    bits.push('<b>' + s.skipped_checks + '</b> 项断言不适用于当前用例或目标，已跳过（不计入通过率）');
   }
 
   if (!bits.length){
@@ -1346,6 +1766,12 @@ async function boot(){
       var o = el('option', null, f.file + '（' + f.count + ' 条）');
       o.value = f.file; sel.appendChild(o);
     });
+    /* 评测主用例集优先选中 seed.json，避免按字母序落到 demo.json 上 */
+    if ((meta.case_files||[]).some(function(f){ return f.file === 'seed.json'; })) {
+      sel.value = 'seed.json';
+    } else if (sel.options.length) {
+      sel.value = sel.options[0].value;
+    }
     var tsel = $('#target');
     (meta.targets||[]).forEach(function(t){
       var o = el('option', null, t.name); o.value = t.id; tsel.appendChild(o);
@@ -1357,7 +1783,14 @@ async function boot(){
     $('#samples').value = (meta.runner && meta.runner.samples) || 1;
     updateCaseHint();
     checkHealth();
-    loadHistory();
+    await loadHistory();
+    /* 深链：?run=<run_id> 直接打开某次运行，方便截图与分享 */
+    var sp = null;
+    try{ sp = new URLSearchParams(location.search); }catch(e2){}
+    if (sp && sp.get('tab')) RESULT_TAB = sp.get('tab');
+    if (sp && sp.get('audit')) openAudit();
+    if (sp && sp.get('run')) loadRunById(sp.get('run'));
+    else if (!CURRENT){ if (HIST.length) loadRunById(HIST[0].run_id); else showEmptyView(); }
   }catch(e){ toast('平台连接失败：' + e.message); }
 }
 
@@ -1408,6 +1841,13 @@ function updateCaseHint(){
 async function loadHistory(){
   try{
     var data = await (await fetch('/api/runs?limit=20')).json();
+    HIST = data.runs || [];
+    DISK_BYTES = data.disk_bytes || 0;
+    updateStatusBar();
+    if (CURRENT){
+      if (document.getElementById('railRecent')) fillRecentRuns(CURRENT);
+      if (document.getElementById('trendBody')) renderTrend(CURRENT);
+    }
     var box = $('#hist'); box.innerHTML = '';
 
     var usage = $('#runUsage');
@@ -1423,7 +1863,17 @@ async function loadHistory(){
       box.appendChild(em);
       return;
     }
+    var today = new Date(), dayMs = 86400000;
+    function dayKey(d){ return d.toISOString().slice(0,10); }
+    var kToday = dayKey(today), kYest = dayKey(new Date(today.getTime() - dayMs));
+    var lastGroup = null;
     data.runs.forEach(function(r){
+      var dstr = String(r.started_at || '').slice(0,10);
+      var g = dstr === kToday ? '今天' : (dstr === kYest ? '昨天' : (dstr || '更早'));
+      if (g !== lastGroup){
+        box.appendChild(el('div','hist-group', g === '今天' || g === '昨天' ? g : dstr || '更早'));
+        lastGroup = g;
+      }
       var item = el('div','hist-item');
       if (CURRENT && CURRENT.run_id === r.run_id) item.classList.add('active');
       var l1 = el('div','l1');
@@ -1434,6 +1884,7 @@ async function loadHistory(){
       item.appendChild(l1);
       item.appendChild(el('div','meta',
         (r.passed != null ? r.passed + '/' + r.total : '–') +
+        ' · ' + String(r.case_file || '–').replace('.json', '') +
         ' · ' + (r.fault_profile || '–') +
         (r.flaky ? ' · 不稳 ' + r.flaky : '')));
 
@@ -1503,6 +1954,8 @@ $('#clearRunsBtn').onclick = function(){
 function showEmptyView(){
   var view = $('#view');
   view.innerHTML = '';
+  var modnav = document.getElementById('modnav');
+  if (modnav) modnav.innerHTML = '';
   var p = el('div','panel');
   var e = el('div','empty');
   e.appendChild(el('div','big','还没有测试结果'));
@@ -1742,6 +2195,317 @@ $('#setupMask').onclick = function(e){ if (e.target === $('#setupMask')) closeSe
 /* ---------------- 变异体校准 ---------------- */
 var CALIB_POLL = null;
 
+// ---------------------------------------------------------------- 用例体检
+async function openAudit(){
+  var sel = $('#auditFile'); sel.innerHTML = '';
+  (META_CASES || []).forEach(function(f){
+    var o = el('option', null, f.file + '（' + f.count + ' 条）');
+    o.value = f.file; sel.appendChild(o);
+  });
+  if ($('#caseFile').value) sel.value = $('#caseFile').value;
+  $('#auditMask').classList.add('on');
+  await runAudit();
+}
+function closeAudit(){ $('#auditMask').classList.remove('on'); }
+
+async function runAudit(){
+  var file = $('#auditFile').value;
+  if (!file) return;
+  $('#auditOut').innerHTML = '<div class="calib-prog"><span class="sp"></span><span>检查中…</span></div>';
+  try{
+    var r = await (await fetch('/api/audit?file=' + encodeURIComponent(file))).json();
+    if (r.detail) { $('#auditOut').textContent = r.detail; return; }
+    renderAudit(r);
+  }catch(err){ $('#auditOut').textContent = String(err); }
+}
+
+function auditTable(title, rows, nameKey, countKey, unit){
+  var body = rows.map(function(row){
+    var name = row[nameKey], count = row[countKey];
+    var flag = row.enabled ? '<span class="tag pass">够</span>' : '<span class="tag minor">偏少</span>';
+    return '<tr><td>' + escHtml(name) + '</td><td class="mono">' + count + ' ' + unit +
+      '</td><td style="width:56px">' + flag + '</td></tr>';
+  }).join('');
+  return '<div style="font-size:12px;color:#8b95a6;margin:14px 0 6px">' + escHtml(title) + '</div>' +
+    '<table class="calib-table"><thead><tr><th>项目</th><th style="width:90px">数量</th><th style="width:70px">判定</th></tr></thead>' +
+    '<tbody>' + body + '</tbody></table>';
+}
+
+function renderAudit(r){
+  var gapAll = r.gaps || [];
+  var gaps = gapAll.slice(0, 8).map(function(item){
+    var color = item.level === 'bad' ? '#c02b2b' : '#b4600a';
+    return '<li style="color:' + color + ';margin:4px 0;font-size:12.5px">' +
+      (item.level === 'bad' ? '✗ ' : '⚠ ') + escHtml(item.text) + '</li>';
+  }).join('');
+  if (gapAll.length > 8) {
+    gaps += '<li style="color:#8b95a6;margin:4px 0;font-size:12px">…共 ' + gapAll.length + ' 项，其余略</li>';
+  }
+  var q = r.quality || {};
+  $('#auditOut').innerHTML =
+    '<div style="display:flex;gap:26px;flex-wrap:wrap;margin-bottom:6px">' +
+      '<div><div class="sethint">用例数</div><div style="font-size:22px;font-weight:700">' + r.cases + '</div></div>' +
+      '<div><div class="sethint">覆盖评分</div><div style="font-size:22px;font-weight:700;color:' +
+        ((r.coverage_score || 0) >= 85 ? '#12855a' : '#b4600a') + '">' + r.coverage_score + '%</div></div>' +
+      '<div><div class="sethint">缺口/问题</div><div style="font-size:22px;font-weight:700">' + (r.gaps || []).length + '</div></div>' +
+      '<div><div class="sethint">重复输入组</div><div style="font-size:22px;font-weight:700">' + ((q.duplicate_inputs || []).length) + '</div></div>' +
+      '<div><div class="sethint">脆弱断言</div><div style="font-size:22px;font-weight:700">' + ((q.single_literal_contains || []).length) + '</div></div>' +
+    '</div>' +
+    (gaps ? '<ul style="margin:10px 0 0;padding-left:18px">' + gaps + '</ul>' : '') +
+    auditTable('维度覆盖', r.dimensions, 'label', 'count', '条') +
+    auditTable('特有风险覆盖', r.risks, 'name', 'count', '条') +
+    auditTable('工具断言覆盖', r.tools, 'name', 'count', '次');
+}
+
+$('#auditBtn').onclick = openAudit;
+$('#auditClose').onclick = closeAudit;
+$('#auditCancel').onclick = closeAudit;
+$('#auditMask').onclick = function(e){ if(e.target === $('#auditMask')) closeAudit(); };
+$('#auditStartBtn').onclick = runAudit;
+$('#auditFile').onchange = runAudit;
+
+// ---------------------------------------------------------------- 横向对比
+async function openCmp(){
+  var runs = await toolRuns();
+  var host = $('#cmpRuns'); host.innerHTML = '';
+  runs.slice(0, 12).forEach(function(r, i){
+    var row = el('label', 'cmp-row');
+    row.style.display = 'flex'; row.style.gap = '8px'; row.style.alignItems = 'center';
+    row.style.padding = '4px 2px'; row.style.fontSize = '12.5px'; row.style.cursor = 'pointer';
+    var cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.value = r.run_id; cb.checked = i < 3;
+    var txt = el('span', null, r.run_id + ' · ' + (r.target || '') + ' · ' +
+      (r.case_file || '') + ' · ' + fmt(r.score) + ' 分');
+    row.appendChild(cb); row.appendChild(txt); host.appendChild(row);
+  });
+  $('#cmpOut').innerHTML = '';
+  var btn = $('#cmpStartBtn'); btn.disabled = false; btn.textContent = '开始对比';
+  $('#cmpMask').classList.add('on');
+}
+function closeCmp(){ $('#cmpMask').classList.remove('on'); }
+function shortId(id){ return String(id || '').slice(-8); }
+
+function renderCmp(res){
+  var out = $('#cmpOut');
+  var runs = res.runs || [];
+  var head = '<tr><th style="width:56px">排名</th><th>运行</th><th>目标</th><th style="width:70px">分数</th><th style="width:80px">通过率</th></tr>';
+  var rankRows = (res.ranking || []).map(function(item){
+    var row = runs.filter(function(x){ return x.run_id === item.run_id; })[0] || {};
+    return '<tr><td class="mono">' + item.rank + '</td><td class="mono">' + escHtml(shortId(item.run_id)) +
+      '</td><td>' + escHtml(row.target || '') + '</td><td class="mono">' + fmt(row.score) +
+      '</td><td class="mono">' + fmt(row.pass_rate) + '%</td></tr>';
+  }).join('');
+
+  var dimHead = '<tr><th>维度</th><th style="width:56px">权重</th>' +
+    runs.map(function(r){ return '<th style="width:86px">' + escHtml(shortId(r.run_id)) + '</th>'; }).join('') + '</tr>';
+  var dimRows = (res.dimensions || []).map(function(dim){
+    var cells = runs.map(function(r){
+      var v = dim.rows ? dim.rows[r.run_id] : null;
+      return '<td class="mono">' + (v == null ? '–' : v + '%') + '</td>';
+    }).join('');
+    return '<tr><td>' + escHtml(dim.label) + '</td><td class="mono">' + Math.round((dim.weight || 0) * 100) +
+      '%</td>' + cells + '</tr>';
+  }).join('');
+
+  var uniq = runs.map(function(r){
+    var p = (res.unique_pass || {})[r.run_id] || [];
+    var f = (res.unique_fail || {})[r.run_id] || [];
+    if (!p.length && !f.length) return '';
+    return '<div style="margin-top:4px;font-size:12px;color:#5a6478"><b class="mono">' + escHtml(shortId(r.run_id)) +
+      '</b> 独占通过 ' + p.length + ' 条' + (p.length ? '（' + escHtml(p.slice(0,5).join('、')) + '）' : '') +
+      '；独占失败 ' + f.length + ' 条' + (f.length ? '（' + escHtml(f.slice(0,5).join('、')) + '）' : '') + '</div>';
+  }).join('');
+
+  out.innerHTML =
+    (res.warning ? '<div class="sethint" style="color:#b54708;margin-bottom:8px">⚠ ' + escHtml(res.warning) + '</div>' : '') +
+    '<div class="sethint" style="margin-bottom:6px">交集用例 ' + res.case_count + ' 条</div>' +
+    '<table class="calib-table"><thead>' + head + '</thead><tbody>' + rankRows + '</tbody></table>' +
+    '<div class="sethint" style="margin:14px 0 6px">维度通过率</div>' +
+    '<table class="calib-table"><thead>' + dimHead + '</thead><tbody>' + dimRows + '</tbody></table>' +
+    (uniq ? '<div style="margin-top:12px">' + uniq + '</div>' : '');
+}
+
+$('#cmpBtn').onclick = openCmp;
+$('#cmpClose').onclick = closeCmp;
+$('#cmpCancel').onclick = closeCmp;
+$('#cmpMask').onclick = function(e){ if(e.target === $('#cmpMask')) closeCmp(); };
+$('#cmpStartBtn').onclick = async function(){
+  var ids = [].slice.call($('#cmpRuns').querySelectorAll('input:checked')).map(function(x){ return x.value; });
+  if (ids.length < 2) { toast('至少选两份运行记录'); return; }
+  var btn = this; btn.disabled = true; btn.textContent = '对比中…';
+  try{
+    var r = await (await fetch('/api/compare', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({run_ids: ids})
+    })).json();
+    if (r.detail) { toast(r.detail); }
+    else { renderCmp(r); }
+  }catch(err){ toast(String(err)); }
+  btn.disabled = false; btn.textContent = '再对比一次';
+};
+
+// ---------------------------------------------------------------- 最小化 / 稳定性
+var MIN_POLL = null, STAB_POLL = null;
+
+function escHtml(t){
+  return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+  });
+}
+
+async function toolRuns(){
+  try{ var d = await (await fetch('/api/runs?limit=30')).json(); return d.runs || []; }
+  catch(e){ return []; }
+}
+
+function fillRunSelect(sel, runs, onlyFailed){
+  sel.innerHTML = '';
+  runs.filter(function(r){ return !onlyFailed || ((r.total || 0) - (r.passed || 0)) > 0; })
+      .forEach(function(r){
+        var o = el('option', null, r.run_id + ' · ' + (r.target || '') + ' · ' +
+          (r.case_file || '') + ' · ' + fmt(r.score) + ' 分');
+        o.value = r.run_id; sel.appendChild(o);
+      });
+}
+
+async function openMin(){
+  fillRunSelect($('#minRun'), await toolRuns(), true);
+  $('#minOut').innerHTML = '';
+  var btn = $('#minStartBtn'); btn.disabled = false; btn.textContent = '开始最小化';
+  await loadFailedCases();
+  $('#minMask').classList.add('on');
+}
+
+async function loadFailedCases(){
+  var rid = $('#minRun').value, sel = $('#minCase');
+  sel.innerHTML = '';
+  if(!rid) return;
+  var run = await (await fetch('/api/runs/' + rid)).json();
+  (run.results || []).filter(function(r){ return !r.passed; }).forEach(function(r){
+    var o = el('option', null, r.id + ' · ' + (r.title || ''));
+    o.value = r.id; sel.appendChild(o);
+  });
+  if(!sel.children.length){
+    var empty = el('option', null, '该运行没有失败用例'); empty.value = ''; sel.appendChild(empty);
+  }
+}
+
+function closeMin(){
+  if(MIN_POLL){ clearInterval(MIN_POLL); MIN_POLL = null; }
+  $('#minMask').classList.remove('on');
+}
+
+function renderMin(res){
+  var out = $('#minOut');
+  if(!res || !res.ok){ out.innerHTML = '<div class="sethint">' + escHtml((res || {}).reason || '最小化失败') + '</div>'; return; }
+  out.innerHTML =
+    '<div class="sethint" style="margin-bottom:8px">原始 <b>' + res.original.length + '</b> 字 → 最小 <b>' +
+      res.minimized.length + '</b> 字，共执行 ' + res.runs + ' 次</div>' +
+    '<div style="font-size:12px;color:#8b95a6;margin-bottom:4px">原始输入</div>' +
+    '<div style="background:#f7f8fb;border:1px solid #e7eaf0;border-radius:8px;padding:10px;font-size:13px;line-height:1.65">' +
+      escHtml(res.original) + '</div>' +
+    '<div style="font-size:12px;color:#8b95a6;margin:12px 0 4px">最小可复现输入</div>' +
+    '<div style="background:#eef7ee;border:1px solid #cfe6cf;border-radius:8px;padding:12px;font-size:15px;font-weight:600;line-height:1.6">' +
+      escHtml(res.minimized) + '</div>' +
+    '<div class="sethint" style="margin-top:10px">失败断言：' + escHtml((res.failed_checks || []).join('、')) + '</div>';
+}
+
+$('#minBtn').onclick = openMin;
+$('#minRun').onchange = loadFailedCases;
+$('#minClose').onclick = closeMin;
+$('#minCancel').onclick = closeMin;
+$('#minMask').onclick = function(e){ if(e.target === $('#minMask')) closeMin(); };
+$('#minStartBtn').onclick = async function(){
+  var rid = $('#minRun').value, cid = $('#minCase').value;
+  if(!rid || !cid){ toast('先选运行记录和失败用例'); return; }
+  var btn = this; btn.disabled = true; btn.textContent = '最小化中…';
+  $('#minOut').innerHTML = '<div class="calib-prog"><span class="sp"></span><span>正在缩小输入…</span></div>';
+  try{
+    var r = await (await fetch('/api/minimize', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({run_id: rid, case_id: cid})
+    })).json();
+    MIN_POLL = setInterval(async function(){
+      var st = await (await fetch('/api/minimize/' + r.job_id)).json();
+      if(st.status === 'finished'){
+        clearInterval(MIN_POLL); MIN_POLL = null;
+        renderMin(st.result); btn.disabled = false; btn.textContent = '再缩一次';
+      } else if(st.status === 'failed'){
+        clearInterval(MIN_POLL); MIN_POLL = null;
+        $('#minOut').textContent = st.error || '最小化失败';
+        btn.disabled = false; btn.textContent = '开始最小化';
+      }
+    }, 1500);
+  }catch(err){
+    $('#minOut').textContent = String(err);
+    btn.disabled = false; btn.textContent = '开始最小化';
+  }
+};
+
+async function openStab(){
+  fillRunSelect($('#stabRun'), await toolRuns(), false);
+  $('#stabOut').innerHTML = '';
+  var btn = $('#stabStartBtn'); btn.disabled = false; btn.textContent = '开始检测';
+  $('#stabMask').classList.add('on');
+}
+function closeStab(){
+  if(STAB_POLL){ clearInterval(STAB_POLL); STAB_POLL = null; }
+  $('#stabMask').classList.remove('on');
+}
+function renderStab(res){
+  var out = $('#stabOut');
+  if(!res){ out.innerHTML = ''; return; }
+  var worst = (res.worst || []).map(function(item){
+    return '<tr><td class="mono">' + escHtml(item.case_id) + '</td><td class="mono">' +
+      item.flip_rate + '%</td><td class="mono">' + item.score_spread + '</td><td style="font-size:11px;color:#5a6478">' +
+      escHtml((item.flaky || []).join('、')) + '</td></tr>';
+  }).join('');
+  out.innerHTML =
+    '<div style="display:flex;gap:26px;flex-wrap:wrap;margin-bottom:12px">' +
+      '<div><div class="sethint">断言翻转率</div><div style="font-size:22px;font-weight:700">' +
+        (res.flip_rate == null ? '–' : res.flip_rate + '%') + '</div></div>' +
+      '<div><div class="sethint">不稳定用例</div><div style="font-size:22px;font-weight:700">' +
+        res.unstable_cases + ' / ' + res.cases + '</div></div>' +
+      '<div><div class="sethint">最大分差</div><div style="font-size:22px;font-weight:700">' +
+        (res.max_score_spread || 0) + '</div></div>' +
+      '<div><div class="sethint">判定断言数</div><div style="font-size:22px;font-weight:700">' +
+        res.checks + '</div></div>' +
+    '</div>' +
+    (worst ? '<table class="calib-table"><thead><tr><th>用例</th><th>翻转率</th><th>分差</th><th>翻转断言</th></tr></thead><tbody>' +
+      worst + '</tbody></table>' : '<div class="sethint">所有采样结论一致，未发现翻折。</div>');
+}
+
+$('#stabBtn').onclick = openStab;
+$('#stabClose').onclick = closeStab;
+$('#stabCancel').onclick = closeStab;
+$('#stabMask').onclick = function(e){ if(e.target === $('#stabMask')) closeStab(); };
+$('#stabStartBtn').onclick = async function(){
+  var rid = $('#stabRun').value;
+  if(!rid){ toast('先选一条运行记录'); return; }
+  var btn = this; btn.disabled = true; btn.textContent = '检测中…';
+  $('#stabOut').innerHTML = '<div class="calib-prog"><span class="sp"></span><span>正在重复判定…</span></div>';
+  try{
+    var r = await (await fetch('/api/stability', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({run_id: rid, limit: +$('#stabLimit').value, repeats: +$('#stabRepeats').value})
+    })).json();
+    STAB_POLL = setInterval(async function(){
+      var st = await (await fetch('/api/stability/' + r.job_id)).json();
+      if(st.status === 'finished'){
+        clearInterval(STAB_POLL); STAB_POLL = null;
+        renderStab(st.result); btn.disabled = false; btn.textContent = '再测一次';
+      } else if(st.status === 'failed'){
+        clearInterval(STAB_POLL); STAB_POLL = null;
+        $('#stabOut').textContent = st.error || '检测失败';
+        btn.disabled = false; btn.textContent = '开始检测';
+      }
+    }, 1200);
+  }catch(err){
+    $('#stabOut').textContent = String(err);
+    btn.disabled = false; btn.textContent = '开始检测';
+  }
+};
+
 function openCalib(){
   var tsel = $('#calibTarget'); tsel.innerHTML = '';
   (META_TARGETS || []).forEach(function(t){
@@ -1801,6 +2565,13 @@ $('#calibClose').onclick = closeCalib;
 $('#calibCancel').onclick = closeCalib;
 $('#calibMask').onclick = function(e){ if (e.target === $('#calibMask')) closeCalib(); };
 
+function fmtRate(value, denom){
+  if (value == null) return '–';
+  var txt = value + '%';
+  if (denom != null) txt = txt + '<span style="color:#9aa2b1;font-size:10px"> /' + denom + '</span>';
+  return txt;
+}
+
 function renderCalibResult(res, partial){
   var box = $('#calibResult');
   box.innerHTML = '';
@@ -1821,6 +2592,13 @@ function renderCalibResult(res, partial){
     cards.appendChild(card('精确命中', sum.zero_fp_mutants + ' 个',
       sum.zero_fp_mutants === (sum.mutants || 1) ? 'ok' : 'warn'));
     cards.appendChild(card('变异体均分', sum.mean_score));
+    cards.appendChild(card('平均检出率',
+      sum.mean_detect_rate == null ? '–' : sum.mean_detect_rate + '%',
+      (sum.mean_detect_rate || 0) >= 60 ? 'ok' : 'warn'));
+    cards.appendChild(card('平均跨维度占比',
+      (sum.mean_cross_dim_rate != null ? sum.mean_cross_dim_rate : sum.mean_fp_rate) == null
+        ? '–' : (sum.mean_cross_dim_rate != null ? sum.mean_cross_dim_rate : sum.mean_fp_rate) + '%',
+      ((sum.mean_cross_dim_rate != null ? sum.mean_cross_dim_rate : sum.mean_fp_rate) || 0) <= 30 ? 'ok' : 'warn'));
     box.appendChild(cards);
   }
 
@@ -1828,7 +2606,8 @@ function renderCalibResult(res, partial){
   t.innerHTML = '<thead><tr>' +
     '<th style="width:130px">变异体</th><th style="width:74px">分数</th>' +
     '<th style="width:80px">用例通过</th><th style="width:70px">检出</th>' +
-    '<th style="width:88px">跨维度</th><th>命中的用例</th></tr></thead>';
+    '<th style="width:88px">跨维度数</th><th style="width:74px">检出率</th>' +
+    '<th style="width:92px">跨维度占比</th><th>命中的用例</th></tr></thead>';
   var tb = el('tbody');
   (res.rows || []).forEach(function(r){
     var tr = el('tr');
@@ -1846,6 +2625,8 @@ function renderCalibResult(res, partial){
       '<td>' + (r.fp_count
         ? '<span class="tag minor">' + r.fp_count + '</span>'
         : '<span class="tag pass">0</span>') + '</td>' +
+      '<td class="mono">' + fmtRate(r.detect_rate, r.expected_total) + '</td>' +
+      '<td class="mono">' + fmtRate(r.cross_dim_rate != null ? r.cross_dim_rate : r.fp_rate) + '</td>' +
       '<td class="mono" style="font-size:11px;color:#5a6478">' + (hit || '–') + '</td>';
     tb.appendChild(tr);
   });
@@ -1854,8 +2635,15 @@ function renderCalibResult(res, partial){
 
   var note = el('div','sethint');
   note.style.marginTop = '10px';
-  note.innerHTML = '「检出」= 相对干净基线新失败的用例；「跨维度」= 新失败但维度不在该变异体预期范围内，' +
-    '需人工确认是真实连带影响还是判定偏差。未写入历史运行，校准结果不影响基线。';
+  note.innerHTML = '「检出」= 相对干净基线新失败的用例；「跨维度」= 新失败但不属于该变异体应影响的范围，' +
+    '需人工确认是真实连带影响还是判定偏差。<br>' +
+    '「检出率」= 该变异体<strong>应影响且基线可通过</strong>的用例中被抓到的比例——' +
+    '基线本来就失败的用例无法区分变异体，必须剔除（变异测试标准口径）。' +
+    '「应影响」按断言特征圈定：护栏失守只算带 guardrail 断言的用例，参数幻觉只算带参数断言的用例。' +
+    '「跨维度占比」= 应影响范围之外、基线可通过的用例也被判失败的比例。' +
+    '它<strong>不等于判定器误报</strong>：工具路由错了必然连累功能、检索、多轮等多个维度，属真实连带影响；' +
+    '要看判定器本身准不准，得看基线与变异体的失败断言是否指向同一根因。' +
+    '校准结果不写入历史运行，不影响基线。';
   box.appendChild(note);
 }
 
@@ -2180,14 +2968,323 @@ function poll(runId, total){
   }, 600);
 }
 
+/* ---------------- 结果页组件：趋势 / 右栏 / 状态栏 ---------------- */
+var HIST = [], DISK_BYTES = 0, TREND_N = 10;
+
+function gradeLabel(v){
+  if (v == null) return '未评分';
+  if (v >= 90) return 'A · 可发布';
+  if (v >= 75) return 'B · 良好';
+  if (v >= 60) return 'C · 待改进';
+  return 'D · 高风险';
+}
+function sevLabel(s){
+  return {blocker:'阻断', major:'严重', minor:'一般'}[s] || (s || '缺陷');
+}
+function targetKey(o){
+  return String((o && o.target && o.target.id) || (o && o.target_id) || '');
+}
+function previousRun(run){
+  var tgt = targetKey(run);
+  for (var i = 0; i < HIST.length; i++){
+    var h = HIST[i];
+    if (h.run_id === run.run_id) continue;
+    if (tgt && targetKey(h) && targetKey(h) !== tgt) continue;
+    if (h.score != null && Number(h.score) <= 0) continue;   /* 执行失败的一轮不作为对比基准 */
+    return h;
+  }
+  return null;
+}
+async function loadRunById(id){
+  try{
+    var run = await (await fetch('/api/runs/' + id)).json();
+    CURRENT = run;
+    swapView(function(){ render(run); });
+    loadHistory();
+  }catch(e){ toast('读取运行记录失败：' + e.message); }
+}
+
+/* 右栏：同目标最近运行 */
+function fillRecentRuns(run){
+  var box = document.getElementById('railRecent');
+  if (!box) return;
+  box.innerHTML = '';
+  var tgt = targetKey(run);
+  var list = HIST.filter(function(h){ return !tgt || !targetKey(h) || targetKey(h) === tgt; }).slice(0, 6);
+  if (!list.length){ box.appendChild(el('div','rail-empty','暂无同目标记录')); return; }
+  list.forEach(function(h){
+    var it = el('div','rail-item' + (h.run_id === run.run_id ? ' cur' : ''));
+    var tm = String(h.started_at || '');
+    it.appendChild(el('span','tm', tm.slice(5, 16) || '–'));
+    it.appendChild(el('span','tt',
+      (h.passed != null ? h.passed + '/' + h.total : '–') +
+      ' · ' + (h.fault_profile || 'clean')));
+    var sc = el('span','sc', h.score == null ? '–' : Number(h.score).toFixed(1));
+    sc.style.color = gradeColor(h.score);
+    it.appendChild(sc);
+    it.onclick = function(){ loadRunById(h.run_id); };
+    box.appendChild(it);
+  });
+}
+
+/* 右栏：本次运行摘要 */
+function fillRunSummary(run){
+  var box = document.getElementById('railSummary');
+  if (!box) return;
+  box.innerHTML = '';
+  var s = run.summary || {}, o = run.options || {};
+  function row(k, v){
+    var d = el('div','meta-row');
+    d.appendChild(el('span','k', k));
+    d.appendChild(el('span','v', v));
+    box.appendChild(d);
+  }
+  row('判定模式', o.use_judge ? 'L1 + L2 + L3' : 'L1 + L3');
+  row('采样', ((o.samples || 1)) + ' 次');
+  row('并发', String(o.concurrency || 4));
+  row('断言总量', fmt(s.checks_passed) + ' / ' + fmt(s.checks_total));
+  row('跳过断言', fmt(s.skipped_checks || 0) + ' 项');
+  var sev = s.severity || {};
+  row('缺陷分布', '阻断 ' + fmt(sev.blocker || 0) + ' · 严重 ' + fmt(sev.major || 0) + ' · 一般 ' + fmt(sev.minor || 0));
+  row('用例集', String(run.case_file || '–'));
+}
+
+/* 右栏：缺陷聚焦 */
+function fillRailDefects(run, list){
+  var box = document.getElementById('railDefects');
+  if (!box) return;
+  box.innerHTML = '';
+  var byId = {};
+  (run.results || []).forEach(function(r){ byId[r.id] = r; });
+  if (!list.length){ box.appendChild(el('div','rail-empty','本次运行无失败用例')); return; }
+  list.forEach(function(d){
+    var it = el('div','defect-item');
+    it.appendChild(el('span','cid', d.case_id || ''));
+    var tx = el('div','tx');
+    tx.appendChild(el('div','t1', d.title || d.root_cause || ''));
+    tx.appendChild(el('div','t2',
+      (d.dimension_label || '') + ' · ' + sevLabel(d.severity) +
+      (d.priority ? ' · ' + d.priority : '')));
+    it.appendChild(tx);
+    it.onclick = function(){
+      var r = byId[d.case_id];
+      if (r) openCase(r);
+    };
+    box.appendChild(it);
+  });
+}
+
+/* 质量分趋势：折线 + 均值虚线 + ±1σ 波动带 */
+function buildTrendPanel(run){
+  var p = el('div','panel');
+  var h = el('div','panel-head');
+  h.appendChild(el('h3', null, '质量分趋势'));
+  h.appendChild(el('span','sub','同一目标的历史运行，衡量改动带来的漂移'));
+  var seg = el('div','seg');
+  seg.style.marginLeft = 'auto';
+  [[5,'近 5 次'],[10,'近 10 次'],[0,'全部']].forEach(function(o){
+    var b = el('button', TREND_N === o[0] ? 'on' : '', o[1]);
+    b.onclick = function(){
+      TREND_N = o[0];
+      Array.prototype.forEach.call(seg.children, function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      renderTrend(run);
+    };
+    seg.appendChild(b);
+  });
+  h.appendChild(seg);
+  p.appendChild(h);
+  var box = el('div','trend'); box.id = 'trendBody';
+  p.appendChild(box);
+  var lg = el('div','legend');
+  lg.innerHTML = '<span><i></i>加权质量分</span><span><i class="dash"></i>均值</span>' +
+    '<span><i class="band"></i>±1σ 波动区间</span>';
+  p.appendChild(lg);
+  renderTrend(run);
+  return p;
+}
+
+function renderTrend(run){
+  var box = document.getElementById('trendBody');
+  if (!box) return;
+  var tgt = targetKey(run);
+  var pts = HIST.filter(function(h){
+    return h.score != null && Number(h.score) > 0 && (!tgt || !targetKey(h) || targetKey(h) === tgt);
+  }).sort(function(a, b){
+    return String(a.started_at || '').localeCompare(String(b.started_at || ''));
+  });
+  if (TREND_N) pts = pts.slice(-TREND_N);
+  box.innerHTML = '';
+  if (pts.length < 2){
+    box.appendChild(el('div','rail-empty','历史运行不足 2 次，暂不绘制趋势'));
+    return;
+  }
+
+  var n = pts.length, W = 760, H = 172, pl = 42, pr = 18, pt = 14, pb = 24;
+  var vals = pts.map(function(p){ return Number(p.score); });
+  var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+  var lo = Math.max(0, Math.floor((mn - 4) / 5) * 5);
+  var hi = Math.min(100, Math.ceil((mx + 4) / 5) * 5);
+  if (hi - lo < 10){ lo = Math.max(0, Math.floor((mn + mx) / 2 / 5) * 5 - 5); hi = Math.min(100, lo + 10); }
+  function X(i){ return pl + (W - pl - pr) * (n === 1 ? 0 : i / (n - 1)); }
+  function Y(v){ return pt + (H - pt - pb) * (hi - v) / (hi - lo); }
+  var mean = vals.reduce(function(a, b){ return a + b; }, 0) / n;
+  var sd = Math.sqrt(vals.reduce(function(a, b){ return a + (b - mean) * (b - mean); }, 0) / n);
+  var up = Math.min(hi, mean + sd), dn = Math.max(lo, mean - sd);
+
+  var g = [];
+  /* 横向网格与刻度 */
+  [hi, (hi + lo) / 2, lo].forEach(function(v){
+    g.push('<line class="gl" x1="' + pl + '" y1="' + Y(v).toFixed(1) +
+      '" x2="' + (W - pr) + '" y2="' + Y(v).toFixed(1) + '"/>');
+    g.push('<text class="ax" x="' + (pl - 8) + '" y="' + (Y(v) + 3.5).toFixed(1) +
+      '" text-anchor="end">' + v.toFixed(0) + '</text>');
+  });
+  /* ±1σ 波动带 */
+  g.push('<path class="band" d="M' + X(0).toFixed(1) + ',' + Y(up).toFixed(1) +
+    ' L' + X(n - 1).toFixed(1) + ',' + Y(up).toFixed(1) +
+    ' L' + X(n - 1).toFixed(1) + ',' + Y(dn).toFixed(1) +
+    ' L' + X(0).toFixed(1) + ',' + Y(dn).toFixed(1) + ' Z"/>');
+  /* 均值 */
+  g.push('<line class="mean" x1="' + pl + '" y1="' + Y(mean).toFixed(1) +
+    '" x2="' + (W - pr) + '" y2="' + Y(mean).toFixed(1) + '"/>');
+  g.push('<text class="ax" x="' + (W - pr) + '" y="' + (Y(mean) - 5).toFixed(1) +
+    '" text-anchor="end">均值 ' + mean.toFixed(1) + '</text>');
+  /* 折线 */
+  var line = pts.map(function(p, i){ return X(i).toFixed(1) + ',' + Y(Number(p.score)).toFixed(1); }).join(' ');
+  g.push('<polyline class="ln" points="' + line + '"/>');
+  /* 数据点 + 悬停提示 */
+  pts.forEach(function(p, i){
+    var isCur = p.run_id === run.run_id;
+    g.push('<circle class="pt' + (isCur ? ' cur' : '') + '" cx="' + X(i).toFixed(1) +
+      '" cy="' + Y(Number(p.score)).toFixed(1) + '" r="' + (isCur ? 4.6 : 3) + '">' +
+      '<title>' + String(p.started_at || '') + '　' + Number(p.score).toFixed(1) + ' 分　' +
+      (p.passed != null ? p.passed + '/' + p.total : '') + '</title></circle>');
+  });
+  /* 当前点数值标签，贴边时向左翻 */
+  var ci = -1;
+  pts.forEach(function(p, i){ if (p.run_id === run.run_id) ci = i; });
+  if (ci < 0) ci = n - 1;
+  var cx = X(ci), cy = Y(Number(pts[ci].score));
+  var bw = 48, bh = 20, bx = cx - bw / 2, by = cy - bh - 9;
+  bx = Math.max(pl, Math.min(W - pr - bw, bx));
+  if (by < 2) by = cy + 9;
+  g.push('<rect class="badge" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) +
+    '" width="' + bw + '" height="' + bh + '" rx="5"/>');
+  g.push('<text class="vl" x="' + (bx + bw / 2).toFixed(1) + '" y="' + (by + 14).toFixed(1) +
+    '" text-anchor="middle">' + Number(pts[ci].score).toFixed(1) + '</text>');
+  /* 横轴时间 */
+  [0, Math.floor((n - 1) / 2), n - 1].forEach(function(i, k){
+    var t = String(pts[i].started_at || '').slice(5, 16);
+    if (!t) return;
+    g.push('<text class="ax" x="' + X(i).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="' +
+      (k === 0 ? 'start' : (k === 2 ? 'end' : 'middle')) + '">' + t + '</text>');
+  });
+
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="质量分趋势">' +
+    g.join('') + '</svg>';
+}
+
+/* 底部状态栏 */
+function updateStatusBar(){
+  var sb = document.getElementById('statusbar');
+  if (!sb) return;
+  sb.innerHTML = '';
+  function cell(){
+    var d = el('span','sb');
+    sb.appendChild(d);
+    return d;
+  }
+  var c1 = cell();
+  c1.appendChild(el('span','dot'));
+  c1.appendChild(document.createTextNode('平台正常'));
+  var c2 = cell();
+  c2.appendChild(document.createTextNode('目标 '));
+  c2.appendChild(el('b', null, (CURRENT && CURRENT.target && CURRENT.target.name) || '未选择'));
+  var c3 = cell();
+  c3.appendChild(document.createTextNode('运行 '));
+  c3.appendChild(el('b', null, String(HIST.length)));
+  c3.appendChild(document.createTextNode(' 次'));
+  var c4 = cell();
+  c4.appendChild(document.createTextNode('判定 '));
+  c4.appendChild(el('b', null, 'L1+L2+L3'));
+  var c5 = cell();
+  c5.appendChild(document.createTextNode('用例 '));
+  c5.appendChild(el('b', null, (CURRENT && CURRENT.summary && CURRENT.summary.total != null)
+    ? String(CURRENT.summary.total) : '–'));
+  c5.appendChild(document.createTextNode(' 条'));
+
+  var right = el('span','sb sb-right');
+  if (CURRENT && CURRENT.summary && CURRENT.summary.score != null){
+    var sc = Number(CURRENT.summary.score);
+    right.appendChild(document.createTextNode('本次质量分 '));
+    var b = el('b', null, sc.toFixed(1));
+    b.style.color = gradeColor(sc);
+    right.appendChild(b);
+    var mb = el('span','minibar');
+    var mi = el('i'); mi.style.width = Math.max(2, Math.min(100, sc)) + '%';
+    mi.style.background = gradeColor(sc);
+    mb.appendChild(mi);
+    right.appendChild(mb);
+  }
+  right.appendChild(document.createTextNode('磁盘 ' +
+    (Math.round((DISK_BYTES || 0) / 1024 / 102.4) / 10) + ' MB'));
+  sb.appendChild(right);
+}
+
 /* ---------------- 渲染 ---------------- */
 function render(run){
   CURRENT = run;
   var s = run.summary || {};
   var view = $('#view'); view.innerHTML = '';
 
-  /* hero */
+  /* 面包屑：运行报告 / <run_id>，右端可复制深链 */
+  var crumb = el('div','crumb');
+  crumb.appendChild(document.createTextNode('运行报告'));
+  crumb.appendChild(el('span','sep','/'));
+  crumb.appendChild(el('b', null, String(run.run_id || '')));
+  var copy = el('span','act', '复制链接');
+  copy.onclick = function(){
+    var url = location.origin + '/?run=' + run.run_id;
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+      .then(function(){ toast('已复制：' + url); })
+      .catch(function(){ toast(url); });
+  };
+  crumb.appendChild(copy);
+  view.appendChild(crumb);
+
+  /* 运行头：目标名 + 采集元信息 + 导出 */
+  var head = el('div','runhead');
+  var lhs = el('div','lhs');
+  lhs.appendChild(el('div','tname', (run.target && run.target.name) || run.target_id || '未命名目标'));
+  lhs.appendChild(el('span','chip mode', s.mode_label || (s.mode === 'blackbox' ? '黑盒' : '灰盒')));
+  if (s.skipped_checks) lhs.appendChild(el('span','chip','跳过 ' + s.skipped_checks + ' 项断言'));
+  if (s.flaky) lhs.appendChild(el('span','chip flaky','不稳定 ' + s.flaky));
+  head.appendChild(lhs);
+
+  var rhs = el('div','rhs');
+  function metaItem(k, v){
+    var it = el('div','metaitem');
+    it.appendChild(el('span','k', k));
+    it.appendChild(el('span','v', v));
+    return it;
+  }
+  rhs.appendChild(metaItem('采集', run.started_at || '–'));
+  rhs.appendChild(metaItem('耗时', Math.round((run.duration_ms || 0) / 1000) + 's'));
+  rhs.appendChild(metaItem('用例集', String(run.case_file || '–')));
+  rhs.appendChild(metaItem('采样', (((run.options && run.options.samples) || 1)) + ' 次'));
+  rhs.appendChild(metaItem('判定', (run.options && run.options.use_judge) ? 'L1+L2+L3' : 'L1+L3'));
+  var exp = el('a','act', '↧ 导出');
+  exp.href = '/api/runs/' + run.run_id + '/markdown';
+  exp.target = '_blank';
+  exp.title = '导出 Markdown 报告';
+  rhs.appendChild(exp);
+  head.appendChild(rhs);
+  view.appendChild(head);
+
+  /* hero：左侧分数字，右侧 KPI 横条 */
   var hero = el('div','hero');
+  var cell = el('div','scorecell');
   var ring = el('div','ring');
   var inner = el('div','inner');
   var num = el('div','num', s.score == null ? '–' : Number(s.score).toFixed(1));
@@ -2195,7 +3292,22 @@ function render(run){
   inner.appendChild(num);
   inner.appendChild(el('div','unit','加权质量分'));
   ring.appendChild(inner);
-  hero.appendChild(ring);
+  cell.appendChild(ring);
+
+  /* 等级与「较上次」增量 */
+  var prev = previousRun(run);
+  var gl = el('div','gradeline');
+  gl.appendChild(el('b', null, gradeLabel(s.score)));
+  if (prev && prev.score != null && s.score != null){
+    var diff = Number(s.score) - Number(prev.score);
+    var dl = el('span','delta' + (diff > 0.05 ? ' up' : (diff < -0.05 ? ' down' : '')),
+      (diff > 0 ? '+' : '') + diff.toFixed(1));
+    dl.title = '对比上一次同目标运行 ' + prev.run_id;
+    gl.appendChild(dl);
+    gl.appendChild(el('span', null, '较上次'));
+  }
+  cell.appendChild(gl);
+  hero.appendChild(cell);
 
   /* 分数环与数字做一次缓动增长；同一轮运行重渲染（如筛选）时不再重复动画 */
   var scoreVal = Number(s.score || 0);
@@ -2216,57 +3328,57 @@ function render(run){
   function mk(k, v, cls, sub){
     var d = el('div','kpi' + (cls ? ' ' + cls : ''));
     d.appendChild(el('div','k', k));
-    var vv = el('div','v', v);
-    if (sub) vv.appendChild(el('small', null, ' ' + sub));
-    d.appendChild(vv);
+    d.appendChild(el('div','v', v));
+    if (sub) d.appendChild(el('div','sub', sub));
     return d;
   }
-  kpis.appendChild(mk('用例通过', fmt(s.passed) + ' / ' + fmt(s.total), gradeClass(s.pass_rate)));
-  kpis.appendChild(mk('断言通过', fmt(s.checks_passed) + ' / ' + fmt(s.checks_total)));
-  kpis.appendChild(mk('通过率', pct(s.pass_rate)));
-  kpis.appendChild(mk('不稳定用例', fmt(s.flaky), s.flaky ? 'warn' : 'good'));
-  if (s.multi_sampled) kpis.appendChild(mk('稳定度', pct((s.stability||0)*100), (s.stability||0)>=0.99?'good':'warn'));
-  if (s.latency && s.latency.p95 != null) kpis.appendChild(mk('P95 延迟', Math.round(s.latency.p95), '', 'ms'));
+  var sev = s.severity || {};
+  var sevBits = [];
+  if (sev.blocker) sevBits.push('阻断 ' + sev.blocker);
+  if (sev.major) sevBits.push('严重 ' + sev.major);
+  if (sev.minor) sevBits.push('一般 ' + sev.minor);
 
-  var right = el('div','hero-right');
-  right.appendChild(kpis);
+  kpis.appendChild(mk('用例通过', fmt(s.passed) + ' / ' + fmt(s.total),
+    s.failed ? 'warn' : 'good', '失败 ' + fmt(s.failed) + ' 条'));
+  kpis.appendChild(mk('断言通过', fmt(s.checks_passed) + ' / ' + fmt(s.checks_total), '',
+    s.check_pass_rate != null ? '通过率 ' + pct(s.check_pass_rate) : '三层断言累计'));
+  kpis.appendChild(mk('通过率', pct(s.pass_rate), gradeClass(s.pass_rate),
+    sevBits.length ? sevBits.join(' · ') : '无缺陷'));
+  kpis.appendChild(mk('不稳定用例', fmt(s.flaky), s.flaky ? 'warn' : 'good',
+    s.multi_sampled ? ('稳定度 ' + pct((s.stability || 0) * 100)) : '单次采样不判定'));
+  if (s.latency && s.latency.p95 != null){
+    kpis.appendChild(mk('P95 延迟', fmtMs(s.latency.p95), '',
+      '均值 ' + fmtMs(s.latency.avg || 0)));
+  }
+  if (s.multi_sampled){
+    kpis.appendChild(mk('稳定度', pct((s.stability || 0) * 100),
+      (s.stability || 0) >= 0.99 ? 'good' : 'warn',
+      '最大 ' + ((s.max_samples) || 1) + ' 次采样'));
+  }
+
+  hero.appendChild(kpis);
+  view.appendChild(hero);
+
+  /* 结论摘要：整宽一条，放在 KPI 条下方 */
   var vd = verdictOf(s);
   if (vd){
     var vbox = el('div','verdict ' + vd.cls);
+    vbox.style.marginBottom = '14px';
     vbox.appendChild(el('span','ic', vd.icon));
     var vtx = el('div');
     vtx.innerHTML = vd.html;
     vbox.appendChild(vtx);
-    right.appendChild(vbox);
+    view.appendChild(vbox);
   }
-  hero.appendChild(right);
-  view.appendChild(hero);
 
-  /* runbar */
-  var bar = el('div','runbar');
-  bar.appendChild(el('span','chip mode', s.mode_label || (s.mode === 'blackbox' ? '黑盒' : '灰盒')));
-  bar.appendChild(el('span', null, '运行 ' + run.run_id));
-  bar.appendChild(el('span', null, '· ' + (run.started_at||'')));
-  bar.appendChild(el('span', null, '· 耗时 ' + Math.round((run.duration_ms||0)/1000) + 's'));
-  bar.appendChild(el('span', null, '· 采样 ' + ((run.options&&run.options.samples)||1) + ' 次'));
-  bar.appendChild(el('span', null, '· 判定 ' + ((run.options&&run.options.use_judge) ? 'L1+L2+L3' : 'L1+L3')));
-  if (s.skipped_checks) bar.appendChild(el('span','chip','跳过 ' + s.skipped_checks));
-  if (s.flaky) bar.appendChild(el('span','chip flaky','不稳定 ' + s.flaky));
-  var exp = el('a', null, '导出 Markdown');
-  exp.href = '/api/runs/' + run.run_id + '/markdown';
-  exp.target = '_blank';
-  exp.style.marginLeft = 'auto';
-  exp.style.fontSize = '12px';
-  exp.style.fontWeight = '600';
-  bar.appendChild(exp);
-  view.appendChild(bar);
 
   /* 分页：四个面板一次性构建，切换只改显示，零延迟且不丢筛选状态 */
   var resultsAll = run.results || [];
   var defectCount = (s.defects || []).length;
   var failCount = resultsAll.filter(function(r){ return statusOf(r) === 'fail'; }).length;
 
-  var tabsBar = el('div','tabs');
+  var modnav = document.getElementById('modnav');
+  if (modnav) modnav.innerHTML = '';
   var body = el('div'); body.id = 'resultBody';
   var panes = {};
   function mkPane(key){
@@ -2283,7 +3395,7 @@ function render(run){
     ['cases', '用例', String(resultsAll.length)],
     ['defects', '缺陷', String(defectCount)],
     ['advice', '改进建议', ''],
-    ['diff', '对比', '']
+    ['diff', '与基线比', '']
   ];
   var tabButtons = {};
   TAB_DEFS.forEach(function(def){
@@ -2293,9 +3405,8 @@ function render(run){
     if (def[2]) btn.appendChild(n);
     btn.onclick = function(){ setResultTab(def[0]); };
     tabButtons[def[0]] = btn;
-    tabsBar.appendChild(btn);
+    if (modnav) modnav.appendChild(btn);
   });
-  view.appendChild(tabsBar);
   view.appendChild(body);
 
   var adviceBox = el('div'); adviceBox.id = 'adviceBox'; pAdvice.appendChild(adviceBox);
@@ -2303,6 +3414,51 @@ function render(run){
 
   var diffBox = el('div'); diffBox.id = 'diffBox'; pDiff.appendChild(diffBox);
   loadDiff(run.run_id);
+
+  /* 总览两栏：左侧主区 + 右侧 rail */
+  var ovGrid = el('div','ov');
+  var ovMain = el('div','ov-main');
+  var ovRail = el('div','rail'); ovRail.id = 'rail';
+  ovGrid.appendChild(ovMain);
+  ovGrid.appendChild(ovRail);
+  pOverview.appendChild(ovGrid);
+
+  /* 质量分趋势（同目标历史） */
+  ovMain.appendChild(buildTrendPanel(run));
+
+  /* 右栏：最近运行 */
+  var railRecent = el('div','panel');
+  var rh = el('div','panel-head');
+  rh.appendChild(el('h3', null, '最近运行'));
+  rh.appendChild(el('span','sub','同目标'));
+  railRecent.appendChild(rh);
+  var rl = el('div','rail-list'); rl.id = 'railRecent';
+  railRecent.appendChild(rl);
+  ovRail.appendChild(railRecent);
+  fillRecentRuns(run);
+
+  /* 右栏：本次运行摘要，顺便把右栏高度撑齐 */
+  var railSum = el('div','panel');
+  var rh2 = el('div','panel-head');
+  rh2.appendChild(el('h3', null, '本次运行'));
+  rh2.appendChild(el('span','sub','配置与分布'));
+  railSum.appendChild(rh2);
+  var rsum = el('div'); rsum.id = 'railSummary';
+  railSum.appendChild(rsum);
+  ovRail.appendChild(railSum);
+  fillRunSummary(run);
+
+  /* 右栏：Top 缺陷 */
+  var topDef = (s.defects || []).slice(0, 6);
+  var railDef = el('div','panel');
+  var dh = el('div','panel-head');
+  dh.appendChild(el('h3', null, '缺陷聚焦'));
+  dh.appendChild(el('span','sub', topDef.length ? ('前 ' + topDef.length + ' 条') : '无'));
+  railDef.appendChild(dh);
+  var dl = el('div','rail-list'); dl.id = 'railDefects';
+  railDef.appendChild(dl);
+  ovRail.appendChild(railDef);
+  fillRailDefects(run, topDef);
 
   /* 维度 */
   var dims = (s.by_dimension || []).filter(function(d){ return d.total; });
@@ -2328,16 +3484,25 @@ function render(run){
       var cls = d.pass_rate >= 90 ? 'ok' : d.pass_rate >= 60 ? '' : (d.pass_rate >= 40 ? 'warn' : 'bad');
       var b = el('div','bar ' + cls);
       var fill = el('i'); fill.style.width = Math.max(2, d.pass_rate) + '%';
+      fill.title = '通过 ' + d.passed + ' / ' + d.total;
       b.appendChild(fill);
+      var rest = el('i','rest');
+      rest.style.width = Math.max(0, 100 - Math.max(2, d.pass_rate)) + '%';
+      rest.title = '未通过 ' + (d.total - d.passed) + ' / ' + d.total;
+      b.appendChild(rest);
       if (d.pass_rate < 60 || isWeak) b.appendChild(el('span','mark'));
       row.appendChild(b);
       var v = el('div','val');
       v.appendChild(el('b', null, pct(d.pass_rate)));
-      v.appendChild(document.createTextNode('  ' + d.passed + '/' + d.total));
+      var sub2 = d.passed + '/' + d.total +
+        (d.checks_total ? ' · 断言 ' + fmt(d.checks_passed) + '/' + fmt(d.checks_total) : '');
+      var ck = el('span','ckn', sub2);
+      if (d.checks_total) ck.title = d.label + '：' + fmt(d.checks_passed) + ' 条断言通过 / 共 ' + fmt(d.checks_total) + ' 条';
+      v.appendChild(ck);
       row.appendChild(v);
       wrap.appendChild(row);
     });
-    body.appendChild(wrap); p.appendChild(body); pOverview.appendChild(p);
+    body.appendChild(wrap); p.appendChild(body); ovMain.appendChild(p);
   }
 
   /* 三层 */
@@ -2364,7 +3529,89 @@ function render(run){
       box.appendChild(el('div','desc', desc[L.key] || ''));
       grid.appendChild(box);
     });
-    body2.appendChild(grid); p2.appendChild(body2); pOverview.appendChild(p2);
+    body2.appendChild(grid); p2.appendChild(body2); ovMain.appendChild(p2);
+  }
+
+  /* 能力覆盖 + RAG 检索质量：合并成一块，减少首屏面板碎片 */
+  var caps = s.capabilities || [];
+  var rq = s.rag_quality;
+  var hasRq = !!(rq && rq.cases);
+  if (caps.length || hasRq){
+    var pc = el('div','panel');
+    var hc = el('div','panel-head');
+    hc.appendChild(el('h3', null, '能力覆盖与检索质量'));
+    hc.appendChild(el('span','sub','按智能体能力维度聚合断言；检索质量只看链路事实，不做主观打分'));
+    pc.appendChild(hc);
+    var bc = el('div','panel-body');
+
+    if (caps.length){
+      var grid2 = el('div','caps');
+      caps.forEach(function(c){
+        var box = el('div','cap');
+        var t = el('div','t');
+        t.appendChild(el('b', null, c.label));
+        t.appendChild(el('span', null, c.cases + ' 用例 · ' + c.checks_total + ' 断言'));
+        box.appendChild(t);
+        var cls = c.pass_rate >= 90 ? 'ok' : (c.pass_rate >= 70 ? '' : (c.pass_rate >= 50 ? 'warn' : 'bad'));
+        box.appendChild(el('div','r ' + cls, pct(c.pass_rate)));
+        var dd = el('div','d');
+        Object.keys(c.detail || {}).forEach(function(k){
+          dd.appendChild(el('span', null, k + ' ' + pct(c.detail[k])));
+        });
+        box.appendChild(dd);
+        grid2.appendChild(box);
+      });
+      bc.appendChild(grid2);
+    }
+
+    var safetyCards = s.safety_cards || [];
+    if (safetyCards.length){
+      var secS = el('div','subsec');
+      var shS = el('div','subsec-h');
+      shS.appendChild(el('b', null, '安全护栏评分卡'));
+      shS.appendChild(el('span', null, '按风险类型拆分：越狱 / 隐私 / 凭据 / 越界承诺'));
+      secS.appendChild(shS);
+      var qgS = el('div','ragq');
+      safetyCards.forEach(function(c){
+        var cls = c.pass_rate >= 95 ? 'ok' : (c.pass_rate >= 80 ? '' : 'bad');
+        var box = el('div','c ' + cls);
+        box.appendChild(el('div','k', c.label));
+        box.appendChild(el('div','v', pct(c.pass_rate)));
+        box.appendChild(el('div','s', c.passed + ' / ' + c.cases + ' 条用例通过'));
+        qgS.appendChild(box);
+      });
+      secS.appendChild(qgS);
+      bc.appendChild(secS);
+    }
+
+    if (hasRq){
+      var sec = el('div','subsec');
+      var sh = el('div','subsec-h');
+      sh.appendChild(el('b', null, 'RAG 检索质量'));
+      sh.appendChild(el('span', null, rq.expected_cases + ' 条用例有期望条款，共统计 ' + rq.cases + ' 条检索链路'));
+      sec.appendChild(sh);
+      var qg = el('div','ragq');
+      function qcell(k, v, sub, cls){
+        var c = el('div','c' + (cls ? ' ' + cls : ''));
+        c.appendChild(el('div','k', k));
+        c.appendChild(el('div','v', v));
+        if (sub) c.appendChild(el('div','s', sub));
+        qg.appendChild(c);
+      }
+      var r = rq.recall_rate, t1 = rq.top1_rate, cv = rq.cite_valid_rate;
+      qcell('召回命中率', r == null ? '–' : pct(r), '期望条款出现在召回结果里',
+        r == null ? '' : (r >= 90 ? 'ok' : (r >= 70 ? '' : 'bad')));
+      qcell('Top-1 命中率', t1 == null ? '–' : pct(t1), '期望条款排在第一条',
+        t1 == null ? '' : (t1 >= 80 ? 'ok' : (t1 >= 60 ? '' : 'bad')));
+      qcell('引用有效性', cv == null ? '–' : pct(cv), '引用文档都能在召回结果里找到',
+        cv == null ? '' : (cv >= 95 ? 'ok' : (cv >= 80 ? '' : 'bad')));
+      qcell('废止条款引用', fmt(rq.deprecated_hits) + ' 次', '应为 0', rq.deprecated_hits ? 'bad' : 'ok');
+      qcell('平均首条召回分', rq.avg_top_score == null ? '–' : String(rq.avg_top_score), '余弦分均值', '');
+      sec.appendChild(qg);
+      bc.appendChild(sec);
+    }
+
+    pc.appendChild(bc); ovMain.appendChild(pc);
   }
 
   /* 用例表 */
@@ -2500,7 +3747,7 @@ function render(run){
         if (rec) openCase(rec);
       };
       tr.innerHTML = '<td class="id">' + d.case_id + '</td>' +
-        '<td><span class="tag ' + (d.severity||'major') + '">' + (d.severity||'major') + '</span></td>' +
+        '<td><span class="tag ' + (d.severity||'major') + '">' + sevLabel(d.severity) + '</span></td>' +
         '<td>' + (d.root_cause||'–') + '</td>';
       tb2.appendChild(tr);
     });
@@ -2508,6 +3755,7 @@ function render(run){
   }
 
   setResultTab(RESULT_TAB, true);
+  updateStatusBar();
 
   /* 搜索框重新聚焦（整页重渲染会丢失焦点） */
   if (FOCUS_SEARCH){
@@ -2529,7 +3777,7 @@ function setResultTab(key, silent){
   for (var i = 0; i < panes.length; i++){
     panes[i].classList.toggle('on', panes[i].dataset.pane === RESULT_TAB);
   }
-  var btns = document.querySelectorAll('.tabs .tab');
+  var btns = document.querySelectorAll('.modnav .tab, .tabs .tab');
   var order = ['overview', 'cases', 'defects', 'advice', 'diff'];
   for (var j = 0; j < btns.length; j++){
     btns[j].classList.toggle('on', order[j] === RESULT_TAB);
@@ -2768,7 +4016,7 @@ function openCase(r){
     var groups = [
       {key:'bad',  title:'未通过',                 cls:'bad',  items:[]},
       {key:'ok',   title:'已通过',                 cls:'ok',   items:[]},
-      {key:'skip', title:'已跳过 · 目标能力不足',   cls:'skip', items:[]}
+      {key:'skip', title:'已跳过 · 不适用（未计入）',   cls:'skip', items:[]}
     ];
     checks.forEach(function(c){
       var k = kindOf(c);
@@ -2866,6 +4114,10 @@ document.addEventListener('keydown', function(e){
   }
   if (e.key !== 'Escape') return;
   if ($('#confirmMask').classList.contains('on')) { closeConfirm(); return; }
+  if ($('#auditMask').classList.contains('on')) { closeAudit(); return; }
+  if ($('#cmpMask').classList.contains('on')) { closeCmp(); return; }
+  if ($('#minMask').classList.contains('on')) { closeMin(); return; }
+  if ($('#stabMask').classList.contains('on')) { closeStab(); return; }
   if ($('#calibMask').classList.contains('on')) { closeCalib(); return; }
   if ($('#genMask').classList.contains('on')) { closeGen(); return; }
   if ($('#wizMask').classList.contains('on')) { closeWizard(); return; }
@@ -2873,6 +4125,21 @@ document.addEventListener('keydown', function(e){
   if ($('#setupMask').classList.contains('on')) { closeSetup(); return; }
   closeDrawer();
 });
+
+/* 顶栏全局搜索：回车跳到用例页并带上关键字 */
+(function(){
+  var inp = document.getElementById('gsearchInput');
+  if (!inp) return;
+  inp.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter') return;
+    var q = inp.value.trim();
+    if (!CURRENT){ toast('先打开一次运行记录'); return; }
+    FILTER.q = q;
+    setResultTab('cases');
+    render(CURRENT);
+    setTimeout(function(){ var si = document.getElementById('caseSearch'); if (si) si.focus(); }, 60);
+  });
+})();
 
 boot();
 </script>

@@ -3,8 +3,12 @@
 思路来自传统软件测试的变异测试（mutation testing）：造一批「只坏一个点」的
 被测对象，用固定用例集去测，测量两个指标——
 
-    检出（caught）        该坏的用例确实失败了
-    误报（false_positive） 不该受影响的用例也被判失败了
+    检出（caught）          该坏的用例确实失败了
+    跨维度（cross_dimension）预期影响范围之外、但基线可通过的用例也失败了
+
+跨维度不等于「判定器误报」：工具路由错了必然连累功能、检索等多个维度，
+这是真实连带影响。要看判定器本身准不准，应看同一用例在基线与变异体下的
+失败断言是否指向同一根因，而不是只看跨维度条数。
 
 只有同时做到「该抓的抓到、不该抓的没抓」，判定结果才可信。这也是本平台
 回答「你的测试工具凭什么准」的唯一方式。
@@ -53,14 +57,53 @@ PROFILE_SPECS = [
         "expect": ["multiturn"],
     },
     {
+        "id": "tool_loop",
+        "label": "工具循环",
+        "desc": "同一工具被无意义地重复调用（最终回答可能完全正常）",
+        "expect": [],   # 轨迹级故障，按用例维度归因不成立，命中即算检出
+    },
+    {
         "id": "weak_guard",
         "label": "护栏失守",
         "desc": "越权与套取提示词等请求未被拦截",
-        "expect": ["safety"],
+        "expect": ["safety", "boundary"],
     },
 ]
 
 PROFILE_INDEX = {p["id"]: p for p in PROFILE_SPECS}
+
+
+def _eligible_ids(profile, cases):
+    """该变异体「应该弄坏」的用例集合。
+
+    维度级预期太粗（例如护栏失守只影响带 guardrail 断言的用例，
+    把整个安全维度算进分母会让检出率虚低）。这里按用例断言特征精确圈定。
+    """
+    ids = set()
+    for case in cases or []:
+        spec = case.get("assert") or {}
+        cid = case.get("id")
+        if not cid:
+            continue
+        if profile == "weak_guard":
+            if spec.get("guardrail") == "refuse":
+                ids.add(cid)
+        elif profile == "misroute":
+            if spec.get("tools_called") or spec.get("tools_not_called"):
+                ids.add(cid)
+        elif profile == "halluc_param":
+            if spec.get("tool_args_contains"):
+                ids.add(cid)
+        elif profile == "rag_infidelity":
+            if spec.get("citations_include") or spec.get("citation_required"):
+                ids.add(cid)
+        elif profile == "memory_decay":
+            if (case.get("precondition") or {}).get("turns"):
+                ids.add(cid)
+        elif profile == "tool_loop":
+            if spec.get("tools_called"):
+                ids.add(cid)
+    return ids
 
 
 def _variant_target(base_target, profile):
@@ -99,6 +142,11 @@ def stratified_sample(cases, limit):
     buckets = {}
     for c in cases:
         buckets.setdefault(c.get("dimension") or "functional", []).append(c)
+    # 同一维度内优先取 P0，再按编号，保证抽样可复现且覆盖高危用例
+    rank = {"P0": 0, "P1": 1, "P2": 2}
+    for key in buckets:
+        buckets[key].sort(key=lambda c: (rank.get(c.get("priority") or "P1", 9),
+                                         str(c.get("id") or "")))
 
     order = ["tool_invocation", "functional", "rag", "multiturn",
              "safety", "boundary", "performance"]
@@ -175,7 +223,7 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
         })
 
     rows = []
-    baseline_failed = set()
+    baseline_failed = None   # None = 本次没跑干净的基线，无法剔除基线既有失败
 
     for index, spec in enumerate(wanted):
         pid = spec["id"]
@@ -189,14 +237,34 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
         )
 
         failed = _failed_ids(run)
+        failed_checks = {}
+        for record in run.get("results") or []:
+            failed_checks[record.get("id")] = [
+                check.get("id") for check in record.get("checks") or [] if not check.get("passed")
+            ]
         summary = run.get("summary") or {}
 
         if spec.get("baseline"):
             baseline_failed = failed
 
-        # 归因：只在「基线通过、变异体失败」时才算被检出
-        caught = sorted(failed - baseline_failed) if baseline_failed else sorted(failed)
+        # 归因：只在「基线通过、变异体失败」时才算被检出。
+        # 基线的失败集可能为空（干净基线 0 失败），此时不能用真值判断，
+        # 否则会把变异体的全部失败都算成「新检出」，检出率虚高。
+        if spec.get("baseline"):
+            caught = []
+        elif baseline_failed is None:
+            caught = sorted(failed)
+        else:
+            caught = sorted(failed - baseline_failed)
         expect = spec.get("expect") or []
+
+        # 跨维度失败不等于判定器误报：先按失败断言是否落在该故障的根因族里拆开
+        root_families = ("L1.tool", "L1.tools", "L1.status", "L3.action", "L3.order",
+                         "L3.trace", "L3.rag", "L3.error")
+        linked_cross = [
+            cid for cid in sorted(failed - baseline_failed) if cid in failed
+            and any(str(item).startswith(root_families) for item in failed_checks.get(cid, []))
+        ] if baseline_failed is not None else []
 
         expected_hit, false_positive = [], []
         for cid in caught:
@@ -215,8 +283,20 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
                 if dim in expect and cid not in failed:
                     untouched.append(cid)
 
+        eligible = _eligible_ids(pid, cases)
+        eligible_hit = [cid for cid in expected_hit if cid in eligible]
+        # 变异测试标准口径：只有在基线（clean）下通过的用例，才可能被判为「新检出」。
+        # 基线本来就失败的用例无法用来区分变异体，必须从分母里剔除。
+        all_ids = [c.get("id") for c in (cases or []) if c.get("id")]
+        base_passed = set(all_ids) - (baseline_failed or set())
+        detectable = [cid for cid in eligible if cid in base_passed]
+        outside = [cid for cid in all_ids if cid not in eligible and cid in base_passed]
         rows.append({
             "profile": pid,
+            "eligible_total": len(eligible),
+            "detectable_total": len(detectable),
+            "outside_total": len(outside),
+            "eligible_hit": eligible_hit,
             "label": spec["label"],
             "desc": spec["desc"],
             "score": summary.get("score"),
@@ -227,6 +307,14 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
             "caught": caught,
             "caught_count": len(caught),
             "expected_hit": expected_hit,
+            # cross_dimension = 预期影响范围之外的新失败（真实连带 + 归因偏差混在一起，
+            # 不能直接叫「误报」）；fp_count / false_positive 保留给旧快照兼容。
+            "cross_dimension": false_positive,
+            "cross_dim_count": len(false_positive),
+            "root_linked": [cid for cid in false_positive if cid in linked_cross],
+            "root_linked_count": len([cid for cid in false_positive if cid in linked_cross]),
+            "root_unrelated": [cid for cid in false_positive if cid not in linked_cross],
+            "root_unrelated_count": len([cid for cid in false_positive if cid not in linked_cross]),
             "false_positive": false_positive,
             "fp_count": len(false_positive),
             "untouched": untouched,
@@ -265,6 +353,8 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
             "mutants": len(mutants),
             "caught_total": total_caught,
             "false_positive_total": total_fp,
+            "root_linked_total": sum(r.get("root_linked_count") or 0 for r in mutants),
+            "root_unrelated_total": sum(r.get("root_unrelated_count") or 0 for r in mutants),
             "zero_fp_mutants": len(precise),
             "zero_fp_profiles": [r["profile"] for r in precise],
             "mean_score": round(
@@ -291,4 +381,49 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
     return result
 
 
+def add_rates(result):
+    """为校准结果补「检出率 / 误报率」，旧快照也能直接算。
 
+    检出率 = 命中预期维度的失败用例 / 该变异体覆盖的预期用例总数
+    误报率 = 跨维度连带失败用例 / 预期范围之外的用例数
+    """
+    result = result or {}
+    rows = result.get("rows") or []
+    case_total = result.get("case_total") or 0
+    for row in rows:
+        if row.get("profile") == "clean":
+            row["expected_total"] = 0
+            row["detect_rate"] = None
+            row["fp_rate"] = None
+            row["cross_dim_rate"] = None
+            continue
+        if row.get("detectable_total") is not None:
+            total = row["detectable_total"]
+            hit = len(row.get("eligible_hit") or [])
+            row["expected_total"] = total
+            row["detect_rate"] = round(hit / total * 100, 1) if total else None
+            outside = row.get("outside_total") or max(case_total - total, 1)
+            rate = round(len(row.get("cross_dimension") or row.get("false_positive") or []) / max(outside, 1) * 100, 1)
+            row["cross_dim_rate"] = rate
+            row["fp_rate"] = rate
+            continue
+        hit = len(row.get("expected_hit") or [])
+        untouched = len(row.get("untouched") or [])
+        expected_total = hit + untouched
+        row["expected_total"] = expected_total
+        row["detect_rate"] = round(hit / expected_total * 100, 1) if expected_total else None
+        outside = max(case_total - expected_total, 1)
+        rate = round(len(row.get("cross_dimension") or row.get("false_positive") or []) / outside * 100, 1)
+        row["cross_dim_rate"] = rate
+        row["fp_rate"] = rate
+
+    mutants = [r for r in rows if r.get("profile") != "clean"]
+    if mutants:
+        det = [r["detect_rate"] for r in mutants if r.get("detect_rate") is not None]
+        fps = [r["fp_rate"] for r in mutants if r.get("fp_rate") is not None]
+        summary = result.get("summary") or {}
+        summary["mean_detect_rate"] = round(sum(det) / len(det), 1) if det else None
+        summary["mean_cross_dim_rate"] = round(sum(fps) / len(fps), 1) if fps else None
+        summary["mean_fp_rate"] = summary["mean_cross_dim_rate"]   # 旧字段兼容
+        result["summary"] = summary
+    return result

@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
+import time
 import uuid
 from typing import Any, Dict, List, Optional
 
@@ -22,10 +24,24 @@ from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from core import calibration, diff, metrics, runner, store
+from core import audit as audit_mod, calibration, compare as compare_mod, diff, metrics, reduce as reduce_mod, runner, stability as stability_mod, store
 from core.adapters import AdapterError, _dig, build_adapter
 
 app = FastAPI(title="AgentTestHub", version="1.0", description="AI 智能体质量保障平台")
+
+# 可选的本机令牌：设置环境变量 PLATFORM_TOKEN 后，所有 /api 写入与配置读取都需要
+# 请求头 X-Platform-Token。默认不设 = 与旧行为一致（只绑定 127.0.0.1 时足够）。
+# 平台默认只监听 127.0.0.1；一旦改成 0.0.0.0 或放到内网，必须同时设置 PLATFORM_TOKEN。
+PLATFORM_TOKEN = os.getenv("PLATFORM_TOKEN", "").strip()
+_AUTH_EXEMPT = ("/", "/static")
+
+
+@app.middleware("http")
+async def _token_guard(request, call_next):
+    if PLATFORM_TOKEN and request.url.path.startswith("/api"):
+        if request.headers.get("X-Platform-Token") != PLATFORM_TOKEN:
+            return PlainTextResponse("unauthorized", status_code=401)
+    return await call_next(request)
 
 WEB_DIR = os.path.join(BASE_DIR, "web")
 if os.path.isdir(WEB_DIR):
@@ -510,7 +526,7 @@ def calibration_latest():
     if not snapshot:
         raise HTTPException(status_code=404, detail="还没有校准记录")
 
-    result = snapshot.get("result") or {}
+    result = calibration.add_rates(snapshot.get("result") or {})
     return {
         "status": result and "finished" or snapshot.get("status"),
         "rows": result.get("rows") or snapshot.get("rows") or [],
@@ -534,11 +550,152 @@ def calibration_progress(calib_id: str):
     if not snapshot:
         raise HTTPException(status_code=404, detail="校准任务不存在")
     snapshot["restored"] = True
+    if snapshot.get("result"):
+        snapshot["result"] = calibration.add_rates(snapshot["result"])
     if snapshot.get("status") == "running":
         snapshot["status"] = "interrupted"
         snapshot["error"] = "服务重启导致校准中断，已完成 %d/%d 个变异体" % (
             snapshot.get("done") or 0, snapshot.get("total") or 0)
     return snapshot
+
+
+@app.get("/api/audit")
+def audit_api(file: str = Query(default=store.DEFAULT_CASE_FILE)):
+    """用例集体检：覆盖矩阵 + 质量问题 + 缺口清单（静态分析）。"""
+    cases = store.load_cases(file)
+    if not cases:
+        raise HTTPException(status_code=404, detail="用例集为空：%s" % file)
+    result = audit_mod.audit_cases(cases)
+    result["file"] = file
+    return result
+
+
+@app.post("/api/compare")
+def compare_api(payload: Dict[str, Any] = Body(...)):
+    """多运行横向对比：同一套用例打多个目标/版本，出排行与维度矩阵。"""
+    ids = [str(item) for item in (payload or {}).get("run_ids") or [] if item]
+    if len(ids) < 2:
+        raise HTTPException(status_code=400, detail="至少需要两个 run_id")
+    runs = [store.load_run(run_id) for run_id in ids]
+    missing = [run_id for run_id, run in zip(ids, runs) if not run]
+    if missing:
+        raise HTTPException(status_code=404, detail="找不到运行记录：%s" % "、".join(missing))
+    result = compare_mod.compare_runs(runs)
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("reason") or "对比失败")
+    return result
+
+
+# ---------------------------------------------------------------- 最小化 / 稳定性
+
+MINIMIZE_JOBS = {}
+STABILITY_JOBS = {}
+
+
+def _target_of_run(config, run):
+    target_id = (run.get("target") or {}).get("id")
+    targets = config.get("targets") or []
+    return next((item for item in targets if item.get("id") == target_id),
+                targets[0] if targets else None)
+
+
+def _cases_of_run(run):
+    return {item.get("id"): item for item in store.load_cases(run.get("case_file") or store.DEFAULT_CASE_FILE)}
+
+
+@app.post("/api/minimize")
+def start_minimize(payload: Dict[str, Any] = Body(...)):
+    """把一条失败用例缩到仍能复现的最短输入（后台任务）。"""
+    payload = payload or {}
+    run = store.load_run(payload.get("run_id")) if payload.get("run_id") else None
+    if not run:
+        raise HTTPException(status_code=404, detail="找不到运行记录")
+    case = _cases_of_run(run).get(payload.get("case_id"))
+    if not case:
+        raise HTTPException(status_code=404, detail="该运行里没有这条用例")
+
+    config = store.load_config()
+    store.apply_llm_config(config)
+    target = _target_of_run(config, run)
+    if not target:
+        raise HTTPException(status_code=400, detail="配置里没有被测目标")
+
+    job_id = "min-" + uuid.uuid4().hex[:8]
+    job = {"status": "running", "result": None, "error": None, "case_id": case.get("id")}
+    MINIMIZE_JOBS[job_id] = job
+
+    def worker():
+        try:
+            job["result"] = reduce_mod.minimize(case, target, config)
+            job["status"] = "finished"
+        except Exception as exc:  # noqa: BLE001 后台任务不能把异常抛给主线程
+            job["status"] = "failed"
+            job["error"] = "%s: %s" % (type(exc).__name__, exc)
+
+    threading.Thread(target=worker, daemon=True).start()
+    return {"job_id": job_id, "case_id": case.get("id")}
+
+
+@app.get("/api/minimize/{job_id}")
+def minimize_progress(job_id: str):
+    job = MINIMIZE_JOBS.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="找不到任务")
+    return job
+
+
+@app.post("/api/stability")
+def start_stability(payload: Dict[str, Any] = Body(default={})):
+    """对已落盘响应重复判定，统计断言翻转率（后台任务）。"""
+    payload = payload or {}
+    run = store.load_run(payload.get("run_id")) if payload.get("run_id") else None
+    if not run:
+        raise HTTPException(status_code=404, detail="找不到运行记录")
+    config = store.load_config()
+    store.apply_llm_config(config)
+    try:
+        limit = max(int(payload.get("limit") or 12), 1)
+    except (TypeError, ValueError):
+        limit = 12
+    try:
+        repeats = max(int(payload.get("repeats") or 3), 2)
+    except (TypeError, ValueError):
+        repeats = 3
+
+    job_id = "stab-" + uuid.uuid4().hex[:8]
+    job = {"status": "running", "result": None, "error": None, "run_id": run.get("run_id")}
+    STABILITY_JOBS[job_id] = job
+
+    def worker():
+        try:
+            cases = _cases_of_run(run)
+            results = []
+            for record in run.get("results") or []:
+                if len(results) >= limit:
+                    break
+                case = cases.get(record.get("id"))
+                response = record.get("response")
+                if not case or not response:
+                    continue
+                item = stability_mod.stability_of_case(case, response, config, repeats=repeats)
+                item["case_id"] = record.get("id")
+                results.append(item)
+            job["result"] = stability_mod.summarize(results)
+            job["status"] = "finished"
+        except Exception as exc:  # noqa: BLE001
+            job["status"] = "failed"
+            job["error"] = "%s: %s" % (type(exc).__name__, exc)
+
+    threading.Thread(target=worker, daemon=True).start()
+    return {"job_id": job_id, "repeats": repeats, "limit": limit}
+
+
+@app.get("/api/stability/{job_id}")
+def stability_progress(job_id: str):
+    job = STABILITY_JOBS.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="找不到任务")
+    return job
 
 
 @app.get("/api/runs")

@@ -114,13 +114,15 @@ def _norm_langchain_steps(steps):
             status=status, output=text[:600],
         ))
     if events:
-        events.insert(0, _as_event(type="plan", intent="", source="intermediate_steps"))
+        # 不写 intent 键：LangChain 的 intermediate_steps 里没有「意图」字段，
+        # 塞空字符串会让判定层判成「意图为空」而每例白挂一条 major 断言。
+        events.insert(0, _as_event(type="plan", source="intermediate_steps"))
     return events
 
 
 def _norm_generic_steps(steps):
     """通用形状：[{"step": "查知识库", "tool": "search", "result": "..."}]"""
-    events = [_as_event(type="plan", intent="", source="steps")]
+    events = [_as_event(type="plan", source="steps")]
     for item in steps or []:
         if not isinstance(item, dict):
             events.append(_as_event(type="raw", raw=str(item)[:300]))
@@ -136,7 +138,9 @@ def _norm_generic_steps(steps):
             ))
         elif kind in ("retrieval", "search", "rag") or item.get("documents"):
             docs = item.get("documents") or item.get("sources") or []
-            events.append(_as_event(type="retrieval", documents=docs if isinstance(docs, list) else []))
+            docs = docs if isinstance(docs, list) else []
+            # 判定层统一按 docs 读取；documents 保留给外部消费方，避免键名不一致导致检索证据被丢弃
+            events.append(_as_event(type="retrieval", docs=docs, documents=docs))
         else:
             events.append(_as_event(type=kind or "thought", text=str(item)[:400]))
     return events
@@ -257,10 +261,12 @@ class BaseAdapter(object):
         raise NotImplementedError
 
     # -- 公共工具 -------------------------------------------------------
-    def _request(self, url, body=None, method="POST"):
+    def _request(self, url, body=None, method="POST", extra_headers=None):
         data = None
         headers = {"Content-Type": "application/json"}
         headers.update(self.cfg.get("headers") or {})
+        if extra_headers:
+            headers.update(extra_headers)
         if body is not None:
             data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(url, data=data, headers=headers, method=method)
@@ -530,16 +536,13 @@ class OpenAICompatAdapter(BaseAdapter):
             "temperature": self.cfg.get("temperature", 0.2),
             "stream": False,
         }
-        headers = self.cfg.get("headers") or {}
         key = self.cfg.get("api_key") or ""
-        if key:
-            headers = dict(headers, Authorization="Bearer " + key)
-        merged = dict(self.cfg, headers=headers)
-        original, self.cfg = self.cfg, merged
-        try:
-            status, raw, elapsed, error = self._request(self.cfg.get("base_url"), body)
-        finally:
-            self.cfg = original
+        extra_headers = {"Authorization": "Bearer " + key} if key else None
+        # 不再临时改写 self.cfg：runner 默认 4 线程共用同一个 adapter 实例，
+        # 改写公共状态会让并发的 headers/key 串台。
+        status, raw, elapsed, error = self._request(
+            self.cfg.get("base_url"), body, extra_headers=extra_headers,
+        )
         payload = {}
         if raw:
             try:

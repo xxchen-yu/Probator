@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""根据本文档生成《项目介绍文档》Word 版。
+"""生成比赛提交用的《作品介绍文档》Word 版。
 
 严格按照官方 7 条要求编排：
   (1) 项目详情及使用方式
@@ -21,7 +21,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "项目介绍.docx")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "作品介绍文档.docx")
 
 CN_FONT = "Microsoft YaHei"
 MONO_FONT = "Consolas"
@@ -235,7 +235,7 @@ def build():
     doc.add_paragraph()
     sub = doc.add_paragraph()
     sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_cn_font(sub.add_run("项目介绍文档"), size=18, bold=True)
+    set_cn_font(sub.add_run("作品介绍文档"), size=18, bold=True)
 
     for _ in range(4):
         doc.add_paragraph()
@@ -243,6 +243,8 @@ def build():
     info = doc.add_table(rows=0, cols=2)
     info.alignment = WD_TABLE_ALIGNMENT.CENTER
     pairs = [
+        ("参赛赛事", "传智杯 · AI 智能体测试挑战赛"),
+        ("参赛赛道", "路径二：测试工具 / 平台开发"),
         ("作品形态", "Web 平台 + 命令行门禁工具"),
         ("技术栈", "Python 3.9+ / FastAPI / 原生前端（零第三方依赖）"),
         ("文档版本", "v1.0"),
@@ -393,7 +395,7 @@ def build():
 
     h3(doc, "1.5.6 目录结构")
     code_block(doc,
-               "Probator/\n"
+               "传智杯项目/\n"
                "├── 平台/                     测试平台（作品主体）\n"
                "│   ├── server.py             FastAPI 服务\n"
                "│   ├── run.py                CLI 门禁入口\n"
@@ -936,7 +938,7 @@ def build():
     # ============================================================
     h1(doc, "六、项目之前是否发表过或获奖")
 
-    para(doc, "**获奖情况**：无。")
+    para(doc, "**获奖情况**：本作品此前未参加其他赛事，暂无获奖记录，本次为首次参赛。")
     para(doc, "**公开发表情况**：未发表论文。研发过程中使用本平台对开源项目实测时发现一个真实缺陷，"
               "已公开提交报告并被维护者确认、修复，最终合并进该项目主干分支，提交信息中保留了报告者署名。")
     bullet(doc, "缺陷报告：https://github.com/AleksNeStu/ai-real-estate-assistant/issues/377")
