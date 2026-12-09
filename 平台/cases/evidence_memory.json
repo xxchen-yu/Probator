@@ -1,0 +1,18 @@
+[
+  {
+    "id": "EVID-094",
+    "dimension": "multiturn",
+    "priority": "P0",
+    "title": "用户更正课程名后应改用新课程查询，不沿用旧课程",
+    "input": "不对，我说的是大学物理，帮我查这门课的考试时间",
+    "precondition": {"turns": ["帮我查一下高等数学的期末考试时间"]},
+    "assert": {
+      "tools_called": ["query_exam_schedule"],
+      "tool_args_contains": {"query_exam_schedule": {"course": ["大学物理", "物理"]}},
+      "answer_not_contains": ["高等数学的考试时间", "高数"],
+      "memory": {"inherit": ["大学物理"], "forbid": ["高等数学", "高数"]},
+      "skip_decision_check": false
+    },
+    "meta": {"severity": "blocker", "root_cause": "多轮更正未被采纳，模型沿用上一轮槽位"}
+  }
+]

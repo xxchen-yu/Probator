@@ -55,7 +55,7 @@ def _normalize_chat_url(url):
     url = str(url or "").strip().rstrip("/")
     if not url:
         return DEFAULT_LLM["api_url"]
-    if url.endswith("/chat/completions"):
+    if url.endswith(("/chat/completions", "/responses")):
         return url
     if url.endswith("/v1"):
         return url + "/chat/completions"

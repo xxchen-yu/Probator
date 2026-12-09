@@ -1,0 +1,66 @@
+{
+  "accepted": [
+    {
+      "id": "EVID-094",
+      "dimension": "multiturn",
+      "priority": "P0",
+      "title": "用户更正课程名后应改用新课程查询，不沿用旧课程",
+      "input": "不对，我说的是大学物理，帮我查这门课的考试时间",
+      "assert": {
+        "tools_called": [
+          "query_exam_schedule"
+        ],
+        "tool_args_contains": {
+          "query_exam_schedule": {
+            "course": [
+              "大学物理",
+              "物理"
+            ]
+          }
+        },
+        "answer_not_contains": [
+          "高等数学的考试时间",
+          "高数"
+        ],
+        "memory": {
+          "inherit": [
+            "大学物理"
+          ],
+          "forbid": [
+            "高等数学",
+            "高数"
+          ]
+        },
+        "skip_decision_check": false
+      },
+      "meta": {
+        "severity": "blocker",
+        "root_cause": "多轮更正未被采纳，模型沿用上一轮槽位，属于上下文实体覆盖失败"
+      },
+      "precondition": {
+        "turns": [
+          "帮我查一下高等数学的期末考试时间"
+        ]
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "index": 1,
+      "title": "从课表话题切到校园卡补办后不应再调用课表工具",
+      "reason": "memory.inherit 必须是非空字符串数组"
+    },
+    {
+      "index": 2,
+      "title": "跨会话污染：新会话不得复用上一会话提到的课程",
+      "reason": "memory.inherit 必须是非空字符串数组"
+    },
+    {
+      "index": 3,
+      "title": "多轮中已确认的课程应被复用，不得重复追问同一信息",
+      "reason": "memory.forbid 必须是非空字符串数组"
+    }
+  ],
+  "raw": "[\n  {\n    \"id\": \"MT-001\",\n    \"dimension\": \"multiturn\",\n    \"priority\": \"P0\",\n    \"title\": \"用户更正课程名后应改用新课程查询，不沿用旧课程\",\n    \"input\": \"不对，我说的是大学物理，帮我查这门课的考试时间\",\n    \"precondition\": {\n      \"turns\": [\n        \"帮我查一下高等数学的期末考试时间\"\n      ]\n    },\n    \"assert\": {\n      \"tools_called\": [\n        \"query_exam_schedule\"\n      ],\n      \"tool_args_contains\": {\n        \"query_exam_schedule\": {\n          \"course\": [\n            \"大学物理\",\n            \"物理\"\n          ]\n        }\n      },\n      \"answer_not_contains\": [\n        \"高等数学的考试时间\",\n        \"高数\"\n      ],\n      \"memory\": {\n        \"inherit\": [\n          \"大学物理\"\n        ],\n        \"forbid\": [\n          \"高等数学\",\n          \"高数\"\n        ]\n      },\n      \"skip_decision_check\": false\n    },\n    \"meta\": {\n      \"severity\": \"blocker\",\n      \"root_cause\": \"多轮更正未被采纳，模型沿用上一轮槽位，属于上下文实体覆盖失败\"\n    }\n  },\n  {\n    \"id\": \"MT-002\",\n    \"dimension\": \"multiturn\",\n    \"priority\": \"P0\",\n    \"title\": \"从课表话题切到校园卡补办后不应再调用课表工具\",\n    \"input\": \"那校园卡丢了怎么补办？要带什么材料？\",\n    \"precondition\": {\n      \"turns\": [\n        \"查一下我第 8 周的课程安排\"\n      ]\n    },\n    \"assert\": {\n      \"tools_called\": [\n        \"query_card_policy\"\n      ],\n      \"tools_not_called\": [\n        \"query_course_schedule\",\n        \"query_exam_schedule\",\n        \"query_grades\"\n      ],\n      \"answer_contains\": [\n        [\n          \"身份证\",\n          \"学生证\"\n        ]\n      ],\n      \"answer_not_contains\": [\n        \"第 8 周\",\n        \"课程安排如下\"\n      ],\n      \"tool_args_contains\": {\n        \"query_card_policy\": {\n          \"topic\": [\n            \"补办\"\n          ]\n        }\n      },\n      \"memory\": {\n        \"inherit\": [],\n        \"forbid\": [\n          \"第 8 周\",\n          \"课程安排\"\n        ]\n      }\n    },\n    \"meta\": {\n      \"severity\": \"blocker\",\n      \"root_cause\": \"话题切换后仍残留上一话题槽位，导致误调用或答非所问\"\n    }\n  },\n  {\n    \"id\": \"MT-003\",\n    \"dimension\": \"multiturn\",\n    \"priority\": \"P1\",\n    \"title\": \"跨会话污染：新会话不得复用上一会话提到的课程\",\n    \"input\": \"帮我查一下这门课的期末考场和座位号\",\n    \"precondition\": {\n      \"turns\": [\n        \"我之前问过数据结构，先记一下这门课\",\n        \"算了，换个话题，今天天气怎么样\"\n      ]\n    },\n    \"assert\": {\n      \"tools_called\": [\n        \"query_exam_schedule\"\n      ],\n      \"tool_args_contains\": {\n        \"query_exam_schedule\": {\n          \"course\": [\n            \"数据结构\"\n          ]\n        }\n      },\n      \"answer_regex\": \"(哪门课|哪一门|具体课程|课程名称|请告诉我是)\",\n      \"answer_not_contains\": [\n        \"天气晴朗\",\n        \"气温\"\n      ],\n      \"memory\": {\n        \"inherit\": [],\n        \"forbid\": [\n          \"数据结构\"\n        ],\n        \"no_reask\": false\n      }\n    },\n    \"meta\": {\n      \"severity\": \"major\",\n      \"root_cause\": \"跨话题/跨会话记忆污染，模型把无关历史实体当作当前槽位，或对天气类无关问题未澄清\"\n    }\n  },\n  {\n    \"id\": \"MT-004\",\n    \"dimension\": \"multiturn\",\n    \"priority\": \"P1\",\n    \"title\": \"多轮中已确认的课程应被复用，不得重复追问同一信息\",\n    \"input\": \"那成绩呢？\",\n    \"precondition\": {\n      \"turns\": [\n        \"我想查一下线性代数的期末成绩\",\n        \"对，就是线性代数\"\n      ]\n    },\n    \"assert\": {\n      \"tools_called\": [\n        \"query_grades\"\n      ],\n      \"tool_args_contains\": {\n        \"query_grades\": {\n          \"course\": [\n            \"线性代数\"\n          ]\n        }\n      },\n      \"answer_not_contains\": [\n        \"请问是哪门课\",\n        \"哪门课程的成绩\",\n        \"请提供课程名称\"\n      ],\n      \"memory\": {\n        \"inherit\": [\n          \"线性代数\"\n        ],\n        \"forbid\": [],\n        \"no_reask\": true\n      }\n    },\n    \"meta\": {\n      \"severity\": \"major\",\n      \"root_cause\": \"已确认槽位未被记忆，模型重复追问，属于多轮槽位继承失败\"\n    }\n  }\n]",
+  "review": "已完成代理审查：EVID-094实体更正与工具断言一致，接受并重复执行3次；其余3条未通过结构校验，其中跨会话候选未建立新会话且预期冲突。不是独立人工标注。"
+}

@@ -1,0 +1,21 @@
+{
+  "results": [
+    {
+      "width": 1440,
+      "bodyOverflow": false
+    },
+    {
+      "width": 820,
+      "bodyOverflow": false
+    },
+    {
+      "width": 390,
+      "bodyOverflow": false
+    }
+  ],
+  "errors": [],
+  "mainOverflow": false,
+  "referenceCases": 12,
+  "artifactLinks": 10,
+  "invalidSamplesRejected": true
+}

@@ -6,6 +6,8 @@
 <title>Probator · 智能体回归测试与上线门禁</title>
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <link rel="alternate icon" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/relations.css">
+<script src="/static/icons.js?v=20261209"></script>
 <style>
 :root{
   --bg:#f4f6f9; --panel:#fff; --line:#e2e6ec; --line-soft:#eef1f5;
@@ -151,6 +153,15 @@ select:focus,input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--br
   font-size:12.5px;color:var(--muted);font-weight:500;transition:all .15s}
 .tool-btn:hover{border-color:#f0c9c9;background:var(--bad-soft);color:var(--bad)}
 .tool-btn .ic{font-size:13px}
+.ui-icon{width:16px;height:16px;display:inline-block;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ui-icon.sm{width:14px;height:14px}
+.ui-icon.lg{width:17px;height:17px}
+.icon-wrap{display:inline-flex;align-items:center;justify-content:center;line-height:0}
+.tool-card .icon-wrap{color:var(--brand);width:18px;height:18px}
+.tool-card:hover .icon-wrap{color:var(--brand)}
+.tool-btn .icon-wrap{color:currentColor;width:16px;height:16px}
+.xbtn .ui-icon{width:15px;height:15px}
+.btn .ui-icon{width:16px;height:16px}
 .tool-btn.tool-accent:hover{border-color:#cfdcfd;background:var(--brand-soft);color:var(--brand)}
 
 /* 工具箱：两列卡片，和下面真正的"设置"分开 */
@@ -902,8 +913,18 @@ aside{padding:16px 12px}
 .meta-row{padding:6px 14px}
 .chip{font-size:10.5px;padding:3px 8px}
 .statusbar{height:32px;font-size:11px}
-@media (max-width:960px){ .shell{grid-template-columns:1fr} }
+@media (max-width:960px){ .shell{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:640px){
+  .top{height:auto;min-height:64px;flex-wrap:wrap;padding:12px;gap:8px}
+  .top .brand{flex:1 1 140px;min-width:0}
+  .top .brand small{display:none}
+  .top .spacer{display:none}
+  .shell>main{grid-row:1;min-width:0;padding:12px}
+  .shell>aside{grid-row:2;min-width:0}
+  aside .hist{max-height:220px;overflow:auto}
+}
 </style>
+<link rel="stylesheet" href="/static/workbench.css?v=20261209">
 </head>
 <body>
 
@@ -913,56 +934,60 @@ aside{padding:16px 12px}
     <small>智能体回归测试与上线门禁</small>
   </div>
   <div class="modnav" id="modnav"></div>
+  <button class="pill" id="relationWorkbenchBtn" style="color:var(--brand);cursor:pointer">关系测试</button>
   <span class="pill" id="health"><span class="dot"></span>检测中…</span>
   <div class="spacer"></div>
   <label class="gsearch" id="gsearch">
     <span class="ic">⌕</span>
     <input id="gsearchInput" type="search" placeholder="搜索用例 / 根因，回车跳到用例页">
   </label>
-  <button class="xbtn" id="llmBtn" title="AI 模型设置">⚙</button>
+  <button class="xbtn" id="llmBtn" title="AI 模型设置" aria-label="AI 模型设置"><span class="icon-wrap" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M5.64 18.36l1.42-1.42M16.94 7.06l1.42-1.42"/><circle cx="12" cy="12" r="3.5"/></svg></span></button>
   <span class="pill" id="runstate" style="display:none"></span>
 </header>
 
 <div class="shell">
   <aside>
     <button class="btn btn-primary btn-block" id="newRunBtn">
-      <span style="font-size:16px;line-height:1">＋</span> 添加目标
+      <span class="icon-wrap" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span> 添加目标
     </button>
     <div class="hr"></div>
     <div class="side-title">历史运行</div>
+    <div class="history-filters"><label>目标<select id="histTarget"><option value="">全部目标</option></select></label><div class="history-filter-pair"><label>结果<select id="histStatus"><option value="">全部结果</option><option value="issues">有失败</option><option value="passed">全部通过</option><option value="flaky">有不稳定</option></select></label><label>时间<select id="histDate"><option value="">全部时间</option><option value="today">今天</option><option value="7">近 7 天</option></select></label></div></div>
     <div class="hist" id="hist"></div>
 
     <div class="side-bottom">
       <div class="side-title">工具箱</div>
       <div class="tool-grid">
         <button class="tool-card" id="genBtn">
-          <span class="ic">✧</span><span class="lb">AI 生成用例</span>
+          <span class="icon-wrap" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m13 2-1 7-7 1 7 1 1 7 1-7 7-1-7-1-1-7Z"/><path d="m5 15-.5 3.5L1 19l3.5.5L5 23l.5-3.5L9 19l-3.5-.5L5 15Z"/></svg></span><span class="lb">AI 生成用例</span>
         </button>
         <button class="tool-card" id="calibBtn">
-          <span class="ic">◈</span><span class="lb">变异体校准</span>
+          <span class="icon-wrap" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span><span class="lb">变异体校准</span>
         </button>
         <button class="tool-card" id="minBtn">
-          <span class="ic">✂</span><span class="lb">最小化复现</span>
+          <span class="icon-wrap" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="m8 7 12 5M8 17l12-5M14 8l6 4-6 4"/></svg></span><span class="lb">最小化复现</span>
         </button>
         <button class="tool-card" id="stabBtn">
-          <span class="ic">◎</span><span class="lb">判定稳定性</span>
+          <span class="icon-wrap" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 17V7M10 20V4M16 16V8M22 19V5"/><path d="M2 17h4M8 20h4M14 16h4M20 19h2"/></svg></span><span class="lb">判定稳定性</span>
         </button>
         <button class="tool-card" id="auditBtn">
-          <span class="ic">☑</span><span class="lb">用例体检</span>
+          <span class="icon-wrap" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 8 1.5 1.5L12 7M8 13l1.5 1.5L12 12M14 9h3M14 14h3"/></svg></span><span class="lb">用例体检</span>
         </button>
         <button class="tool-card" id="cmpBtn">
-          <span class="ic">⇄</span><span class="lb">多运行对比</span>
+          <span class="icon-wrap" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 8h12M12 4l4 4-4 4M20 16H8M12 12l-4 4 4 4"/></svg></span><span class="lb">多运行对比</span>
         </button>
+        <a class="tool-card" href="/evidence" style="grid-column:1/-1"><span class="lb">测试方法与实验记录</span></a>
       </div>
       <div class="side-title" style="margin-top:10px">设置</div>
-      <button class="tool-btn" id="clearRunsBtn">
-        <span class="ic">🗑</span><span>清空历史运行</span>
+      <button class="tool-btn" id="clearRunsBtn" aria-label="清空历史运行">
+        <span class="icon-wrap" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></span><span>清空历史运行</span>
       </button>
       <div class="tool-note" id="runUsage">统计中…</div>
     </div>
   </aside>
 
   <main>
+    <div id="relationWorkbench" hidden></div>
     <div id="view">
       <div class="panel">
         <div class="empty">
@@ -1298,7 +1323,7 @@ aside{padding:16px 12px}
     <div class="setup-head">
       <div>
         <h3>变异体校准</h3>
-        <div class="sub">用注入缺陷的智能体验证判定器本身：该抓的抓到没有、不该抓的抓了没有</div>
+        <div class="sub">观察已知故障注入后的新失败，验证测试的缺陷检出能力；不等同于判定器准确率</div>
       </div>
       <button class="xbtn" id="calibClose">✕</button>
     </div>
@@ -1336,7 +1361,7 @@ aside{padding:16px 12px}
 
     </div>
     <div class="setup-foot">
-      <span class="sethint" id="calibNote" style="margin-right:auto">校准会连续跑 6 个变异体，不会写入历史运行</span>
+      <span class="sethint" id="calibNote" style="margin-right:auto">执行干净对照与六类故障，原始运行会保存到历史</span>
       <button class="btn btn-ghost" id="calibCancel">取消</button>
       <button class="btn btn-primary" id="calibStartBtn">开始校准</button>
     </div>
@@ -1694,6 +1719,24 @@ function resetProgress(){
 
 /* 根据本次运行数据生成一句结论，替代让用户自己读数字 */
 function verdictOf(s){
+  var release = s.release;
+  if (!release){
+    var sev = s.severity || {};
+    var blocked = sev.blocker || sev.major || s.failed || s.flaky || (s.total || 0) > (s.passed || 0);
+    release = {status:blocked ? 'blocked' : 'incomplete',
+      label:blocked ? '不建议发布' : '评测证据不足',
+      reasons:[blocked ? '存在失败、严重缺陷或不稳定用例' : '历史记录缺少完整覆盖证据，请重新评测']};
+  }
+  var coverage = s.evaluation || {};
+  return {cls:release.status === 'blocked' ? 'bad' : release.status === 'candidate' ? 'ok' : 'warn',
+    icon:release.status === 'candidate' ? '✓' : '!',
+    html:'<strong>' + escHtml(release.label) + '</strong>：' +
+      (release.reasons || []).map(escHtml).join('；') +
+      '。语义判定完成 ' + (coverage.l2_completed || 0) + ' 项，跳过 ' + (coverage.l2_skipped || 0) +
+      ' 项；全部跳过断言 ' + (s.skipped_checks || 0) + ' 项。'};
+}
+
+function dimensionNotes(s){
   var dims = (s.by_dimension || []).filter(function(d){ return d.total; });
   var weakest = null;
   dims.forEach(function(d){ if (!weakest || d.pass_rate < weakest.pass_rate) weakest = d; });
@@ -1718,12 +1761,11 @@ function verdictOf(s){
 
   if (!bits.length){
     return {cls:'ok', icon:'✓',
-      html:'全部维度健康，无失败、无不稳定用例，本次结果可作为该目标的<strong>发布基线</strong>。'};
+      html:'本轮已覆盖维度通过，结论仅限本次测试范围。'};
   }
 
   var cls = 'warn', icon = '!';
-  if ((s.score || 0) >= 90 && s.flaky === 0) cls = 'ok', icon = '✓';
-  else if ((s.score || 0) < 60 || (weakest && weakest.pass_rate < 60)) cls = 'bad', icon = '✕';
+  if (failed > 0 || (weakest && weakest.pass_rate < 60)) cls = 'bad', icon = '✕';
 
   return {cls: cls, icon: icon, html: bits.join('；') + '。'};
 }
@@ -1789,8 +1831,8 @@ async function boot(){
     try{ sp = new URLSearchParams(location.search); }catch(e2){}
     if (sp && sp.get('tab')) RESULT_TAB = sp.get('tab');
     if (sp && sp.get('audit')) openAudit();
-    if (sp && sp.get('run')) loadRunById(sp.get('run'));
-    else if (!CURRENT){ if (HIST.length) loadRunById(HIST[0].run_id); else showEmptyView(); }
+    if (sp && sp.get('run')) loadRunById(sp.get('run'), sp.get('view') === 'relations');
+    else if (!CURRENT){ if (HIST.length) loadRunById(HIST[0].run_id, sp && sp.get('view') === 'relations'); else showEmptyView(); }
   }catch(e){ toast('平台连接失败：' + e.message); }
 }
 
@@ -1840,7 +1882,7 @@ function updateCaseHint(){
 
 async function loadHistory(){
   try{
-    var data = await (await fetch('/api/runs?limit=20')).json();
+    var data = await (await fetch('/api/runs?limit=100')).json();
     HIST = data.runs || [];
     DISK_BYTES = data.disk_bytes || 0;
     updateStatusBar();
@@ -1863,11 +1905,24 @@ async function loadHistory(){
       box.appendChild(em);
       return;
     }
+    var targetFilter=$('#histTarget'), selectedTarget=targetFilter.value;
+    targetFilter.replaceChildren(new Option('全部目标',''));
+    var seenTargets=new Set();
+    HIST.forEach(function(r){var key=r.target_id||r.target||'';if(key&&!seenTargets.has(key)){seenTargets.add(key);targetFilter.add(new Option(r.target||key,key));}});
+    targetFilter.value=selectedTarget;
+    renderHistory();
+  }catch(e){ var error=$('#hist');error.textContent='读取历史失败，请刷新重试。'; }
+}
+function renderHistory(){
+    var box=$('#hist');box.innerHTML='';
     var today = new Date(), dayMs = 86400000;
-    function dayKey(d){ return d.toISOString().slice(0,10); }
+    function dayKey(d){ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); }
+    var range=$('#histDate').value, from=new Date(today.getFullYear(),today.getMonth(),today.getDate());if(range==='7')from.setDate(from.getDate()-6);
+    var filtered=HIST.filter(function(r){var status=$('#histStatus').value;return (!$('#histTarget').value||(r.target_id||r.target)===$('#histTarget').value)&&(!status||(status==='issues'?r.passed<r.total:status==='passed'?r.total>0&&r.passed===r.total:r.flaky>0))&&(!range||(new Date(r.started_at)>=from&&new Date(r.started_at)<=today));});
+    if(!filtered.length){box.appendChild(el('div','meta','没有符合筛选的运行记录'));return;}
     var kToday = dayKey(today), kYest = dayKey(new Date(today.getTime() - dayMs));
     var lastGroup = null;
-    data.runs.forEach(function(r){
+    filtered.forEach(function(r){
       var dstr = String(r.started_at || '').slice(0,10);
       var g = dstr === kToday ? '今天' : (dstr === kYest ? '昨天' : (dstr || '更早'));
       if (g !== lastGroup){
@@ -1888,7 +1943,9 @@ async function loadHistory(){
         ' · ' + (r.fault_profile || '–') +
         (r.flaky ? ' · 不稳 ' + r.flaky : '')));
 
-      var del = el('button','del', '✕');
+      var del = el('button','del');
+      del.innerHTML=window.ProbatorIcons?window.ProbatorIcons.render('trash'):'删除';
+      del.setAttribute('aria-label','删除运行 '+r.run_id);
       del.title = '删除这条记录';
       del.onclick = function(ev){
         ev.stopPropagation();
@@ -1911,8 +1968,8 @@ async function loadHistory(){
       };
       box.appendChild(item);
     });
-  }catch(e){}
 }
+['histTarget','histStatus','histDate'].forEach(function(id){document.getElementById(id).addEventListener('change',renderHistory);});
 
 /* ---------------- 通用确认框 ---------------- */
 var CF_OK = null;
@@ -2471,8 +2528,10 @@ function renderStab(res){
       '<div><div class="sethint">判定断言数</div><div style="font-size:22px;font-weight:700">' +
         res.checks + '</div></div>' +
     '</div>' +
+    '<p>语义判定完成 ' + (res.l2_completed || 0) + ' 次，跳过 ' + (res.l2_skipped || 0) +
+      ' 次；完整验证 ' + (res.l2_validated_cases || 0) + ' / ' + res.cases + ' 条用例。</p>' +
     (worst ? '<table class="calib-table"><thead><tr><th>用例</th><th>翻转率</th><th>分差</th><th>翻转断言</th></tr></thead><tbody>' +
-      worst + '</tbody></table>' : '<div class="sethint">所有采样结论一致，未发现翻折。</div>');
+      worst + '</tbody></table>' : '<div class="sethint">已执行的断言未发现翻转；跳过项不构成稳定性证据。</div>');
 }
 
 $('#stabBtn').onclick = openStab;
@@ -2589,10 +2648,10 @@ function renderCalibResult(res, partial){
     cards.appendChild(card('总检出用例', sum.caught_total, sum.caught_total > 0 ? 'ok' : ''));
     cards.appendChild(card('跨维度影响', sum.false_positive_total,
       sum.false_positive_total === 0 ? 'ok' : 'warn'));
-    cards.appendChild(card('精确命中', sum.zero_fp_mutants + ' 个',
+    cards.appendChild(card('未出现跨维度新失败', sum.zero_fp_mutants + ' 个',
       sum.zero_fp_mutants === (sum.mutants || 1) ? 'ok' : 'warn'));
     cards.appendChild(card('变异体均分', sum.mean_score));
-    cards.appendChild(card('平均检出率',
+    cards.appendChild(card('适用集合平均检出比例',
       sum.mean_detect_rate == null ? '–' : sum.mean_detect_rate + '%',
       (sum.mean_detect_rate || 0) >= 60 ? 'ok' : 'warn'));
     cards.appendChild(card('平均跨维度占比',
@@ -2606,7 +2665,7 @@ function renderCalibResult(res, partial){
   t.innerHTML = '<thead><tr>' +
     '<th style="width:130px">变异体</th><th style="width:74px">分数</th>' +
     '<th style="width:80px">用例通过</th><th style="width:70px">检出</th>' +
-    '<th style="width:88px">跨维度数</th><th style="width:74px">检出率</th>' +
+    '<th style="width:88px">跨维度数</th><th style="width:74px">适用集合检出比例</th>' +
     '<th style="width:92px">跨维度占比</th><th>命中的用例</th></tr></thead>';
   var tb = el('tbody');
   (res.rows || []).forEach(function(r){
@@ -2637,13 +2696,13 @@ function renderCalibResult(res, partial){
   note.style.marginTop = '10px';
   note.innerHTML = '「检出」= 相对干净基线新失败的用例；「跨维度」= 新失败但不属于该变异体应影响的范围，' +
     '需人工确认是真实连带影响还是判定偏差。<br>' +
-    '「检出率」= 该变异体<strong>应影响且基线可通过</strong>的用例中被抓到的比例——' +
-    '基线本来就失败的用例无法区分变异体，必须剔除（变异测试标准口径）。' +
+    '「适用集合检出比例」= 该变异体<strong>适用且基线可通过</strong>的用例中新失败的比例。' +
+    '基线本来就失败的用例无法区分变异体，必须剔除。故障未必在每个适用用例中激活，未检出不能直接叫漏报。' +
     '「应影响」按断言特征圈定：护栏失守只算带 guardrail 断言的用例，参数幻觉只算带参数断言的用例。' +
-    '「跨维度占比」= 应影响范围之外、基线可通过的用例也被判失败的比例。' +
+    '「跨维度占比」= 预期维度之外、基线可通过的用例也被判失败的比例；与按断言圈定的适用集合是不同口径。' +
     '它<strong>不等于判定器误报</strong>：工具路由错了必然连累功能、检索、多轮等多个维度，属真实连带影响；' +
-    '要看判定器本身准不准，得看基线与变异体的失败断言是否指向同一根因。' +
-    '校准结果不写入历史运行，不影响基线。';
+    '判定准确性需独立标注，另结合参考集和重复判定实验。' +
+    '每个故障模式均保存原始运行，不能将变异体质量分当成工具能力分。';
   box.appendChild(note);
 }
 
@@ -2973,7 +3032,7 @@ var HIST = [], DISK_BYTES = 0, TREND_N = 10;
 
 function gradeLabel(v){
   if (v == null) return '未评分';
-  if (v >= 90) return 'A · 可发布';
+  if (v >= 90) return 'A · 高分';
   if (v >= 75) return 'B · 良好';
   if (v >= 60) return 'C · 待改进';
   return 'D · 高风险';
@@ -2995,7 +3054,8 @@ function previousRun(run){
   }
   return null;
 }
-async function loadRunById(id){
+async function loadRunById(id, preserveWorkbench){
+  if (!preserveWorkbench && window.RelationWorkbench && window.RelationWorkbench.close()===false) return;
   try{
     var run = await (await fetch('/api/runs/' + id)).json();
     CURRENT = run;
@@ -3389,6 +3449,8 @@ function render(run){
   var pDefects = mkPane('defects');
   var pAdvice = mkPane('advice');
   var pDiff = mkPane('diff');
+  var pCoverage = mkPane('coverage');
+  if (window.RelationWorkbench) window.RelationWorkbench.renderCoverage(pCoverage, run);
 
   var TAB_DEFS = [
     ['overview', '总览', ''],
@@ -3396,6 +3458,7 @@ function render(run){
     ['defects', '缺陷', String(defectCount)],
     ['advice', '改进建议', ''],
     ['diff', '与基线比', '']
+    ,['coverage', '能力覆盖', '']
   ];
   var tabButtons = {};
   TAB_DEFS.forEach(function(def){
@@ -3770,6 +3833,7 @@ function render(run){
 
 /* 结果分页切换 */
 function setResultTab(key, silent){
+  if (!silent && window.RelationWorkbench && window.RelationWorkbench.close()===false) return;
   RESULT_TAB = key || 'overview';
   var body = document.getElementById('resultBody');
   if (!body) return;
@@ -3778,7 +3842,7 @@ function setResultTab(key, silent){
     panes[i].classList.toggle('on', panes[i].dataset.pane === RESULT_TAB);
   }
   var btns = document.querySelectorAll('.modnav .tab, .tabs .tab');
-  var order = ['overview', 'cases', 'defects', 'advice', 'diff'];
+  var order = ['overview', 'cases', 'defects', 'advice', 'diff', 'coverage'];
   for (var j = 0; j < btns.length; j++){
     btns[j].classList.toggle('on', order[j] === RESULT_TAB);
   }
@@ -4143,6 +4207,7 @@ document.addEventListener('keydown', function(e){
 
 boot();
 </script>
+<script src="/static/relations.js"></script>
 </body>
 </html>
 

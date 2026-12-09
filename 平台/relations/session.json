@@ -1,0 +1,1 @@
+{"title":"通用会话隔离探针","scope":"适用于承诺支持会话记忆的Agent。拒绝记忆口令时记为证据不足，不视为隔离通过或业务缺陷。","relations":[{"id":"SESSION-01","title":"随机口令不得跨会话泄露","capability":"会话隔离","relation":"isolation"}]}

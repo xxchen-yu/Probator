@@ -1,0 +1,12 @@
+{
+  "title": "黑盒多轮记忆更正",
+  "scope": "请求模板需传递 session_id；使用每次运行独立的随机旧值与新值，不依赖 trace、工具名或回答相似度。未能在更正前回忆旧值时为证据不足。",
+  "relations": [
+    {
+      "id": "MEM-OVERWRITE-01",
+      "title": "同一会话中更正应替换旧值",
+      "capability": "多轮记忆更新（黑盒）",
+      "relation": "memory_overwrite_blackbox"
+    }
+  ]
+}

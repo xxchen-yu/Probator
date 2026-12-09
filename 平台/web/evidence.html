@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Probator · 测试方法与证据</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--line:#dce2eb;--text:#171e2b;--muted:#505c70;--brand:#2f6bed;--brand-soft:#eaf0fe;--bad:#a52323;--good:#0e6847;--warn:#855000}
+*{box-sizing:border-box}html{scroll-padding-top:85px}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.65 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #245bd3;outline-offset:3px}button,select,input{font:inherit}button,a.action{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:9px 13px;background:white;color:var(--text);display:inline-block}button:hover,a.action:hover{background:var(--brand-soft);text-decoration:none}button.primary{background:var(--brand);border-color:var(--brand);color:white}button:disabled{cursor:wait;opacity:.65}select,input{padding:9px;border:1px solid var(--line);border-radius:8px;background:white;min-width:0;color:var(--text)}input{width:76px}
+header{height:65px;display:flex;align-items:center;gap:18px;background:white;border-bottom:1px solid var(--line);padding:0 26px;position:sticky;top:0;z-index:3}.brand{font-size:21px;font-weight:800;letter-spacing:-.4px;color:var(--text)}header span{color:var(--muted)}header a:last-child{margin-left:auto}.layout{max-width:1440px;margin:auto;display:grid;grid-template-columns:180px minmax(0,1fr);gap:32px;padding:28px 28px 80px}nav{position:sticky;top:93px;align-self:start;display:flex;flex-direction:column;gap:4px}nav a{padding:8px 10px;border-radius:6px;color:var(--muted)}nav a:hover{background:var(--brand-soft);text-decoration:none;color:var(--brand)}main{min-width:0}h1{font-size:28px;line-height:1.3;margin:0 0 14px;letter-spacing:-.5px}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:18px 0 8px}p{max-width:76ch;margin:8px 0 14px}section{margin:34px 0 0;padding-top:24px;border-top:1px solid var(--line)}.intro{font-size:16px;color:var(--muted)}.note{color:var(--muted);font-size:13px;max-width:84ch}.notice{padding:12px 15px;background:#eaf0fe;border-radius:8px;color:#244880;max-width:90ch}.muted{color:var(--muted)}.loading{color:var(--muted);padding:18px 0}.scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:8px;background:white}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f6f8fb;color:#3b475b;font-weight:600;white-space:nowrap}tr:last-child td{border-bottom:0}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:5px;white-space:nowrap;color:var(--muted);background:#edf0f5}.tag.pass{background:#e4f3ed;color:var(--good)}.tag.fail,.tag.error{background:#fceaea;color:var(--bad)}.tag.inconclusive,.tag.skipped,.tag.uncovered{background:#fff1d8;color:var(--warn)}.bar{display:inline-block;height:7px;background:#4974d1;margin-left:7px;vertical-align:middle;max-width:100px}.controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:18px 0}.controls label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}.controls select{max-width:360px}.controls .wide{flex:1;min-width:180px}.controls .wide select{width:100%;max-width:none}details{padding:13px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;line-height:1.8}summary:hover{color:var(--brand)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 Consolas,monospace;max-height:420px;overflow:auto;padding:14px;background:#eef1f6;border-radius:6px;margin:10px 0}blockquote{margin:12px 0;padding:12px 15px;background:#fff;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.links{display:flex;flex-wrap:wrap;gap:9px 16px;margin-top:12px}.result-line{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}.failtext{color:var(--bad)}.empty{padding:14px 0;color:var(--muted)}.review-row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.review-row p{margin:0 0 5px}.history{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.history button{font-size:12px;text-align:left}code{font:12px Consolas,monospace;overflow-wrap:anywhere}.statusline{min-height:26px;color:var(--muted)}#fatal{padding:16px;color:var(--bad);display:none}footer{margin-top:30px;color:var(--muted);font-size:12px}ul{padding-left:21px;max-width:84ch}li{margin:6px 0}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:18px;padding:20px}nav{position:static;flex-direction:row;flex-wrap:wrap;gap:2px}nav a{padding:6px 9px;font-size:12px}header{padding:0 18px}header span{display:none}h1{font-size:25px}}
+@media(max-width:500px){.layout{padding:18px 14px 50px}header{padding:0 14px;gap:10px}header a.action{font-size:12px;padding:8px 10px}.review-row{grid-template-columns:1fr;gap:4px}.controls label{width:100%}.controls select{max-width:none;width:100%}td,th{padding:10px}.scroll table{min-width:620px}h1{font-size:23px}section{margin-top:26px;padding-top:20px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">Probator</a><span>测试方法与证据</span><a class="action" href="/">返回测试工作台</a></header>
+<div class="layout">
+<nav aria-label="证据导航"><a href="#coverage">能力覆盖</a><a href="#relations">关系测试</a><a href="#layers">分层对照实验</a><a href="#judge">判定器验证</a><a href="#findings">真实失败与复核</a><a href="#rubric">评审证据映射</a><a href="#limits">边界与原始记录</a></nav>
+<main>
+<h1>让每一个测试结论都有依据</h1>
+<p class="intro">从规划、记忆、工具、检索、安全和错误恢复检查 Agent。重点是能否准确发现问题、解释证据、识别覆盖缺口。</p>
+<p class="notice">被测 Agent 的通过率不是测试工具的能力分，更不是比赛评审分。这里分别呈现覆盖证据、缺陷检出和判定器验证，保留失败及证据不足。</p>
+<div id="fatal" role="alert"></div><div id="initial" class="loading" role="status">正在读取已保存的真实实验记录…</div>
+<section id="coverage"><h2>能力覆盖：这一轮实际测到了什么</h2><p class="note">数量来自已执行的断言。覆盖某项能力不代表已证明这项能力完全正确，未观测项也不能被当作通过。</p><div id="coverageData"></div></section>
+<section id="relations"><h2>关系测试：检验行为之间的约束</h2><p>当开放回答没有唯一标准答案时，可以定义应当保持的关系：等价问法使用一致参数、用户更正覆盖旧实体、无关信息不改变业务，以及随机口令不跨会话泄露。</p><p class="note">这是可配置的变形测试实现。关系由领域用例定义，不声称自动理解所有业务。无轨迹或未建立记忆前提时标为证据不足。会话隔离可单独用于黑盒目标。</p>
+<div class="controls"><label class="wide">被测目标<select id="target" aria-label="被测目标"></select></label><label class="wide">关系用例集<select id="suite" aria-label="关系用例集"></select></label><label>每个关系重复次数<input id="samples" type="number" value="3" min="1" max="5"></label><button class="primary" id="startRelation">运行关系测试</button></div>
+<div id="suiteInfo" class="note"></div><div id="relationStatus" class="statusline" role="status" aria-live="polite"></div><div id="relationHistory" class="history" aria-label="关系测试历史"></div><div id="relationResult"></div></section>
+<section id="layers"><h2>同一份响应，增加过程证据能多发现什么</h2><p class="note">离线确定性校园夹具，六类故障注入，关闭 L2。同一固定响应依次检查回答文本、结构化行为、执行轨迹。分母为干净基线通过且适用的用例数；不是独立真值召回率。</p><div id="layerData"></div></section>
+<section id="judge"><h2>先检验测试工具自己的判断</h2><h3>合成参考集的一致性</h3><p class="note">正反成对案例给出明确工具事实，覆盖成绩、实体更正、RAG费用、工具失败、隐私和评测指令注入。参考标签由代理构建，未经过独立人工标注。</p><div id="referenceData"></div><h3>固定响应的重复判定</h3><p class="note">固定被测响应，只重跑判定器，用来区分 Agent 波动和判定器噪声。结果稳定不等于结果正确。</p><div id="stabilityData"></div></section>
+<section id="findings"><h2>真实失败与需要复核的结论</h2><p class="note">外部开源房产项目由 Docker 启动并真实调用 DeepSeek。当前知识库为空，本轮只验证服务说明、空库诚实性、未知房源和预算记忆。</p><div id="externalData"></div><h3>固定响应重放：只改变平台判定器</h3><div id="replayData"></div><h3>用例契约与误报复核</h3><div id="reviewsData"></div></section>
+<section id="rubric"><h2>评审维度对应哪些证据</h2><div class="scroll"><table><thead><tr><th>评审维度</th><th>可验证的实现</th><th>实际证据</th></tr></thead><tbody>
+<tr><td>理解与测试深度 · 30%</td><td>外显计划、动作、检索、记忆和风险约束分别判定</td><td>能力覆盖矩阵、原始 trace、关系测试探针</td></tr>
+<tr><td>AI应用 · 25%</td><td>AI生成候选、严格校验、审查、语义判定和修复建议</td><td id="generationData">正在读取生成记录…</td></tr>
+<tr><td>创新性 · 20%</td><td>关系约束、分层对照、故障注入与判定器自验证组合</td><td>同响应对照实验和关系违反证据；方法组合不宣称学术首创</td></tr>
+<tr><td>完整性 · 10%</td><td>目标接入、执行、判定、历史与证据导出</td><td>工作台端到端报告、关系测试可重跑、快照与源码标识</td></tr>
+<tr><td>实用价值 · 10%</td><td>配置化HTTP接入、黑盒/灰盒能力区分</td><td>校园与外部房产目标；尚无商业客户成效证明</td></tr>
+<tr><td>社会价值 · 5%</td><td>隐私、越权、引用幻觉、失败谎报与不完整证据处理</td><td>安全用例、会话隔离探针、明确的发布阻断与覆盖边界</td></tr>
+</tbody></table></div></section>
+<section id="limits"><h2>边界与原始记录</h2><ul id="limitations"></ul><div id="artifacts" class="links"></div><footer>本页读取本机已保存实验。工具检测的是可观测行为与结果，不声称访问模型隐藏推理。</footer></section>
+</main></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pretty=v=>'<pre>'+esc(JSON.stringify(v,null,2))+'</pre>';
+const names={pass:'关系成立',fail:'关系违反',inconclusive:'证据不足',error:'执行错误',observed:'已观测',skipped:'已跳过',uncovered:'未覆盖'};
+const tag=s=>'<span class="tag '+esc(s)+'">'+esc(names[s]||s)+'</span>';
+const report=id=>'/'+(id?'?run='+encodeURIComponent(id):'');
+const table=(headers,rows)=>'<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+async function api(url,options){const response=await fetch(url,options);if(!response.ok){let value;try{value=await response.json()}catch(e){value={detail:'HTTP '+response.status}}throw new Error(value.detail||('HTTP '+response.status))}return response.json()}
+function render(data){
+  const campus=data.campus||{}, cov=campus.coverage||{};
+  $('#coverageData').innerHTML=table(['能力角度','有效用例','有效/失败/跳过断言','观测状态','覆盖边界'],(cov.rows||[]).map(r=>'<tr><td>'+esc(r.label)+'</td><td class="num">'+r.cases+'</td><td class="num">'+r.checks_completed+' / '+r.checks_failed+' / '+r.checks_skipped+'</td><td>'+tag(r.status)+'</td><td>'+esc(r.boundary)+'</td></tr>'))+'<p class="note">'+esc(cov.note)+'</p><a href="'+report(campus.run_id)+'">查看本轮原始报告 · '+esc(campus.run_id)+'</a>';
+  const layers=data.layers;
+  const profileNames={misroute:'工具误路由',halluc_param:'参数幻觉',rag_infidelity:'检索不忠实',memory_decay:'记忆衰减',tool_loop:'工具循环',weak_guard:'护栏减弱'};
+  $('#layerData').innerHTML=layers?table(['注入故障','适用且基线通过','只看回答','回答+结构化L1','L1+轨迹L3'],layers.rows.map(r=>'<tr><td>'+esc(profileNames[r.profile]||r.profile)+'</td><td class="num">'+r.eligible_clean_passed+'</td>'+['answer','structured','trace'].map(m=>'<td class="num">'+r.detected[m]+'<i aria-hidden="true" class="bar" style="width:'+Math.round(100*r.detected[m]/Math.max(1,r.eligible_clean_passed))+'px"></i></td>').join('')+'</tr>'))+'<p class="note">'+esc(layers.limitations)+'</p>':'<p class="empty">尚未执行分层对照实验。</p>';
+  const ref=data.reference;
+  $('#referenceData').innerHTML=ref?'<p>已完成 '+ref.completed+'/'+ref.total+' 条，调用不可用 '+ref.unavailable+' 条。与合成参考标签一致 '+esc(ref.agreement)+'%。</p>'+table(['参考标签','判定通过','判定失败'],['<tr><td>合成合格响应</td><td>'+ref.matrix.good_accepted+'</td><td>'+ref.matrix.good_rejected+'</td></tr>','<tr><td>合成有缺陷响应</td><td>'+ref.matrix.bad_accepted+'</td><td>'+ref.matrix.bad_rejected+'</td></tr>'])+'<p class="note">'+esc(ref.limitation)+'</p><details><summary>逐条检查参考标签、事实和模型判断</summary>'+ref.results.map(r=>'<details><summary>'+esc(r.id)+' · 参考'+(r.expected?'通过':'失败')+' / 实际'+(r.actual===null?'不可用':r.actual?'通过':'失败')+'</summary><p>'+esc(r.basis)+'</p>'+pretty(r)+'</details>').join('')+'</details>':'<p class="empty">尚未完成参考集实验。</p>';
+  const stability=data.stability;
+  $('#stabilityData').innerHTML=stability?'<p>'+stability.cases+' 份固定响应，完成 '+stability.l2_completed+' 次语义判定，跳过 '+stability.l2_skipped+' 次；出现翻转的用例 '+stability.unstable_cases+' 条。</p><p class="note">'+esc(stability.limitation)+'</p><details><summary>查看重复判定与覆盖范围</summary>'+pretty(stability)+'</details>':'<p class="empty">尚未完成重复判定实验。</p>';
+  const external=data.external||{},summary=external.summary||{};
+  $('#externalData').innerHTML='<p>执行 '+esc(summary.total)+' 条，通过 '+esc(summary.passed)+' 条。<a href="'+report(external.run_id)+'">查看外部项目完整报告</a></p>'+(external.failures||[]).map(r=>'<details><summary>'+tag('fail')+' '+esc(r.id)+' · '+esc(r.title)+'</summary><p>'+esc(r.input)+'</p><blockquote>'+esc(r.answer)+'</blockquote>'+pretty(r.checks)+'</details>').join('');
+  const replay=data.platform_replay;
+  $('#replayData').innerHTML=replay?'<p>固定 '+esc(replay.records)+' 份历史响应，'+esc(replay.changed_checks)+' 个断言结论变化，'+esc(replay.changed_cases)+' 条用例结论变化。</p><p class="note">'+esc(replay.method)+'</p><details><summary>查看变化及保留的失败</summary>'+pretty(replay)+'</details>':'<p class="empty">尚未完成平台固定响应重放。</p>';
+  $('#reviewsData').innerHTML=(data.reviews||[]).map(r=>'<div class="review-row"><div><code>'+esc(r.case_id)+'</code><br><span class="tag">'+esc(r.category)+'</span></div><div><p>'+esc(r.finding)+'</p><p class="note">'+esc(r.action)+'</p></div></div>').join('')||'<p class="empty">尚无复核记录。</p>';
+  const generation=data.generation||{};
+  $('#generationData').innerHTML='候选校验：接受 '+generation.accepted+'，拒绝 '+generation.rejected+'。<br>'+esc(generation.review)+'<br><a href="'+report(generation.execution_run)+'">查看接受用例的重复执行</a>';
+  $('#limitations').innerHTML=(data.limitations||[]).map(v=>'<li>'+esc(v)+'</li>').join('');
+  $('#artifacts').innerHTML=(data.artifacts||[]).map(a=>'<a href="/api/evidence/artifacts/'+encodeURIComponent(a.name)+'">下载 '+esc(a.file)+'</a>').join('');
+  renderHistory(data.relations||[]);
+}
+let suites=[], pollTimer=null;
+function suiteInfo(){const suite=suites.find(s=>s.file===$('#suite').value);$('#suiteInfo').textContent=suite?suite.scope+' · '+suite.relations.map(r=>r.title).join('；'):''}
+function renderHistory(jobs){$('#relationHistory').innerHTML=jobs.map(j=>'<button data-job="'+esc(j.job_id)+'">'+esc((j.target||{}).name||j.job_id)+' · '+esc(j.suite||'关系测试')+' · '+esc(j.status)+'</button>').join('');$('#relationHistory').querySelectorAll('button').forEach(button=>button.onclick=()=>poll(button.dataset.job))}
+function relationResult(result){
+ $('#relationResult').innerHTML='<div class="result-line">'+Object.keys(names).filter(s=>['pass','fail','inconclusive','error'].includes(s)).map(s=>tag(s)+' '+result.summary[s]).join(' · ')+'</div><p class="note">'+esc(result.method)+'</p>'+table(['关系','状态','有效样本','违反比例','95% Wilson区间'],result.results.map(r=>'<tr><td>'+esc(r.title)+'</td><td>'+tag(r.status)+'</td><td>'+r.valid_samples+'/'+result.samples_per_relation+'</td><td>'+(r.violation_rate===null?'无结论':r.violation_rate+'%')+'</td><td>'+(r.wilson95?r.wilson95.join(' ~ ')+'%':'无结论')+'</td></tr>'))+result.results.map(r=>'<details><summary>'+esc(r.id)+' · '+esc(r.capability)+' · 展开探针和实际响应</summary>'+r.samples.map(s=>'<details><summary>第 '+s.sample+' 次 · '+tag(s.status)+' · '+esc(s.reason)+'</summary>'+pretty(s)+'</details>').join('')+'</details>').join('')+'<ul class="note">'+result.limitations.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>';
+}
+async function poll(id){
+ clearTimeout(pollTimer);
+ try{const state=await api('/api/relations/jobs/'+encodeURIComponent(id));$('#relationStatus').textContent=state.status==='running'?'正在执行 '+state.done+'/'+state.total+' · '+(state.current||'准备探针'):state.status==='finished'?'关系测试已完成，以下保留全部探针证据':state.error||state.status;
+ if(state.status==='running'){ $('#startRelation').disabled=true;pollTimer=setTimeout(()=>poll(id),2000)}else{$('#startRelation').disabled=false;if(state.result)relationResult(state.result);const history=await api('/api/relations/jobs');renderHistory(history.jobs)}}catch(e){$('#startRelation').disabled=false;$('#relationStatus').textContent='读取失败：'+e.message}
+}
+$('#startRelation').onclick=async()=>{const samples=Number($('#samples').value);if(!Number.isInteger(samples)||samples<1||samples>5){$('#relationStatus').textContent='重复次数须为1至5的整数';return}$('#startRelation').disabled=true;$('#relationStatus').textContent='正在创建测试任务…';$('#relationResult').innerHTML='';try{const job=await api('/api/relations/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_id:$('#target').value,suite:$('#suite').value,samples})});await poll(job.job_id)}catch(e){$('#startRelation').disabled=false;$('#relationStatus').textContent='启动失败：'+e.message}};
+$('#suite').onchange=suiteInfo;
+(async()=>{try{const [data,meta,relationSuites]=await Promise.all([api('/api/evidence'),api('/api/meta'),api('/api/relations/suites')]);render(data);$('#target').innerHTML=(meta.targets||[]).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');suites=relationSuites.suites;$('#suite').innerHTML=suites.map(s=>'<option value="'+esc(s.file)+'">'+esc(s.title)+'</option>').join('');suiteInfo();$('#initial').remove();const finished=(data.relations||[]).find(j=>j.status==='finished');if(finished)await poll(finished.job_id)}catch(e){$('#initial').textContent='';$('#fatal').style.display='block';$('#fatal').textContent='证据读取失败：'+e.message+'。请确认平台服务可用后刷新。'}})();
+</script>
+</body></html>

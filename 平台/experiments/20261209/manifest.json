@@ -1,0 +1,12 @@
+{
+  "campus_run": "20261209-011830-2715",
+  "external_run": "20261209-005606-d5bd",
+  "generated_run": "20261209-005311-5490",
+  "workbench_validation": "workbench-browser.json",
+  "agent_runtime": {
+    "policy": "本阶段冻结被测Agent运行实例，不再为提高通过率修改Agent。早期修改单独列明，不作为测试工具提升证据。",
+    "campus_pid": 7548,
+    "platform_pid": 8368,
+    "note": "校园运行进程启动后磁盘存在早期未加载修改，不能以当前磁盘hash冒充该进程代码hash。保留原始run记录，关系测试记录实际输入输出。"
+  }
+}

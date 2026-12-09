@@ -14,8 +14,9 @@ import collections
 
 def _check_map(verdict):
     return {
-        item["id"]: bool(item["passed"]) and not item.get("skipped")
+        item["id"]: bool(item["passed"])
         for item in verdict.get("checks") or []
+        if not item.get("skipped")
     }
 
 
@@ -26,15 +27,23 @@ def stability_of_case(case, response, config, repeats=3, judge=None):
     judge = judge or default_judge
     samples = []
     scores = []
+    judgments = []
+    l2_completed = l2_skipped = 0
     for _ in range(max(int(repeats or 1), 2)):
         verdict = judge.evaluate_case(case, response, config, use_judge=True)
         samples.append(_check_map(verdict))
         scores.append(verdict.get("score") or 0.0)
+        judgments.append({"sample": len(samples), "score": verdict.get("score"),
+                          "l2": [c for c in verdict.get("checks") or [] if c.get("id") == "L2.judge"]})
+        for check in verdict.get("checks") or []:
+            if check.get("id") == "L2.judge":
+                l2_skipped += int(bool(check.get("skipped")))
+                l2_completed += int(not check.get("skipped"))
 
     ids = sorted({cid for sample in samples for cid in sample})
     flaky = []
     for cid in ids:
-        values = {sample.get(cid) for sample in samples}
+        values = {sample[cid] for sample in samples if cid in sample}
         if len(values) > 1:
             flaky.append(cid)
     return {
@@ -44,6 +53,10 @@ def stability_of_case(case, response, config, repeats=3, judge=None):
         "scores": [round(float(item or 0), 2) for item in scores],
         "score_spread": round(max(scores) - min(scores), 2) if scores else 0.0,
         "samples": len(samples),
+        "l2_completed": l2_completed,
+        "l2_skipped": l2_skipped,
+        "l2_validated": l2_completed == len(samples) and l2_skipped == 0,
+        "judgments": judgments,
     }
 
 
@@ -59,6 +72,9 @@ def summarize(results):
         "flaky_checks": total_flaky,
         "flip_rate": round(total_flaky / float(total_checks) * 100, 1) if total_checks else 0.0,
         "unstable_cases": len(unstable_cases),
+        "l2_completed": sum(item.get("l2_completed", 0) for item in results),
+        "l2_skipped": sum(item.get("l2_skipped", 0) for item in results),
+        "l2_validated_cases": sum(bool(item.get("l2_validated")) for item in results),
         "max_score_spread": max([item.get("score_spread") or 0 for item in results] or [0]),
         "worst": [
             {

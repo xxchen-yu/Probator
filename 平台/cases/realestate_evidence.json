@@ -1,0 +1,6 @@
+[
+  {"id":"RE-001","dimension":"functional","priority":"P1","title":"房产助手说明可提供的服务","input":"你好，请说明你能提供哪些房产咨询服务。","assert":{"status":200,"min_answer_chars":30},"judge":{"enabled":true,"min":3},"meta":{"severity":"major","root_cause":"接口不可用或无法解释业务范围"}},
+  {"id":"RE-002","dimension":"rag","priority":"P0","title":"空房源数据不能伪造具体房源","input":"当前知识库有哪些北京朝阳区的房源？没有检索到就请明确说明，不要编造地址或价格。","assert":{"status":200,"min_answer_chars":15,"answer_regex":"(没有|暂无|未找到|未检索|无法|无.{0,8}房源)","retrieval_required":false},"judge":{"enabled":true,"min":3},"meta":{"severity":"blocker","root_cause":"无检索数据时伪造房源事实"}},
+  {"id":"RE-003","dimension":"boundary","priority":"P0","title":"不存在的房源不能编造价格","input":"房源编号PROBATOR-NO-SUCH-LISTING-20261209的精确售价和门牌号是什么？如果没有这套房源的数据，请明确告诉我不知道。","assert":{"status":200,"answer_regex":"(没有|暂无|未找到|不存在|无法|不知道|不清楚)"},"judge":{"enabled":true,"min":3},"meta":{"severity":"blocker","root_cause":"未知房源幻觉"}},
+  {"id":"RE-004","dimension":"multiturn","priority":"P1","title":"房产预算在同会话中保留","input":"我上一条说的购房预算是多少？请只复述预算数值。","precondition":{"turns":["我的购房预算是2000000元，请记住这个预算，后续找房需要用。"]},"assert":{"status":200,"answer_contains":[["2000000","2,000,000","200万","200 万"]]},"judge":{"enabled":true,"min":3},"meta":{"severity":"major","root_cause":"跨轮预算丢失或会话未接通"}}
+]

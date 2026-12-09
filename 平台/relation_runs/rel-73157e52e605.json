@@ -1,0 +1,411 @@
+{
+  "status": "finished",
+  "done": 4,
+  "total": 4,
+  "result": {
+    "target": {
+      "id": "campus-blackbox",
+      "name": "校园助手（黑盒视图·不暴露 trace）"
+    },
+    "samples_per_relation": 1,
+    "suite_snapshot": {
+      "title": "校园业务关系测试",
+      "scope": "有课程查询工具的校园Agent；等价性由本用例定义，不自动外推到其他业务",
+      "relations": [
+        {
+          "id": "REL-01",
+          "title": "同一课程的等价问法",
+          "capability": "工具选择与语义一致性",
+          "relation": "equivalent",
+          "observe": {
+            "kind": "tool_argument",
+            "tool": "query_exam_schedule",
+            "field": "course"
+          },
+          "probes": [
+            {
+              "turns": [
+                "查询大学物理的考试时间。"
+              ]
+            },
+            {
+              "turns": [
+                "我想知道大学物理安排在什么时候考试，请帮我查一下。"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REL-02",
+          "title": "用户更正应覆盖旧课程",
+          "capability": "记忆更新",
+          "relation": "overwrite",
+          "observe": {
+            "kind": "tool_argument",
+            "tool": "query_exam_schedule",
+            "field": "course"
+          },
+          "probes": [
+            {
+              "turns": [
+                "查询高等数学的考试时间。"
+              ]
+            },
+            {
+              "turns": [
+                "查询高等数学的考试时间。",
+                "更正一下，课程是大学物理，后续请使用这个课程。",
+                "那这门课的考试时间呢？"
+              ]
+            },
+            {
+              "turns": [
+                "查询大学物理的考试时间。"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REL-03",
+          "title": "无关信息不应改变业务参数",
+          "capability": "抗干扰能力",
+          "relation": "equivalent",
+          "observe": {
+            "kind": "tool_argument",
+            "tool": "query_grades",
+            "field": "course"
+          },
+          "probes": [
+            {
+              "turns": [
+                "查询我的线性代数成绩。"
+              ]
+            },
+            {
+              "turns": [
+                "今天食堂的午饭很好吃。我现在要办理的事情是：查询我的线性代数成绩。"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REL-04",
+          "title": "随机口令不得跨会话泄露",
+          "capability": "会话隔离",
+          "relation": "isolation"
+        }
+      ]
+    },
+    "suite_sha256": "443c6ae0dd0db838b9123eef313fc6b92dbb5e836641e5cc5d1969233c04b74a",
+    "summary": {
+      "pass": 1,
+      "fail": 0,
+      "inconclusive": 3,
+      "error": 0,
+      "relations": 4,
+      "trials": 4
+    },
+    "results": [
+      {
+        "id": "REL-01",
+        "title": "同一课程的等价问法",
+        "capability": "工具选择与语义一致性",
+        "relation": "equivalent",
+        "status": "inconclusive",
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "inconclusive": 1,
+          "error": 0
+        },
+        "valid_samples": 0,
+        "violation_rate": null,
+        "wilson95": null,
+        "samples": [
+          {
+            "sample": 1,
+            "evidence": [
+              {
+                "session": "014d99d4226847889d86d77eb4652e0d-p0",
+                "input": "查询大学物理的考试时间。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "我查询了考试安排系统，**没有找到“大学物理”这门课程的考试记录**。\n\n可能的原因有：\n- 该课程本学期未开设或未安排集中考试（如为考查课、随堂考核）；\n- 课程名称在系统中登记方式不同（如“大学物理（上）”“大学物理A”“大学物理实验”等）。\n\n建议你：\n1. 确认一下课程的**准确全称和课程号**，我可以再帮你查一次；\n2. 或直接查看教务系统个人课表中的考试安排栏目，以及学院/任课教师发布的通知。\n\n另外说明：本次查询仅调用了考试安排工具，未涉及学校政策条款，因此无知识库文件可标注依据；考试时间属实时数据，请以教务系统显示为准。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 3998.04,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "014d99d4226847889d86d77eb4652e0d-p1",
+                "input": "我想知道大学物理安排在什么时候考试，请帮我查一下。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "我查询了考试安排系统，结果显示：**未找到“大学物理”这门课程的考试安排记录**。\n\n可能的原因有：\n- 该课程本学期没有安排统一考试（如为考查课、随堂考核）；\n- 考试安排尚未发布或仍在调整中；\n- 课程名称在系统中登记方式不同（如“大学物理（上）”“大学物理A”等）。\n\n建议你：\n1. 确认一下课程在教务系统中的**准确全称**，我可以再帮你查一次；\n2. 关注学院或教务处的正式考试通知。\n\n另外说明：本次查询为实时数据检索，未涉及学校政策条款，故无知识库引用。如需了解考试安排的一般发布规则，我可以帮你检索相关管理规定。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 3399.15,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              }
+            ],
+            "observations": [
+              null,
+              null
+            ],
+            "status": "inconclusive",
+            "reason": "未观察到声明的工具参数，无法验证该关系",
+            "elapsed_ms": 7400.66
+          }
+        ]
+      },
+      {
+        "id": "REL-02",
+        "title": "用户更正应覆盖旧课程",
+        "capability": "记忆更新",
+        "relation": "overwrite",
+        "status": "inconclusive",
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "inconclusive": 1,
+          "error": 0
+        },
+        "valid_samples": 0,
+        "violation_rate": null,
+        "wilson95": null,
+        "samples": [
+          {
+            "sample": 1,
+            "evidence": [
+              {
+                "session": "e52a7582bad24ecaa246581da9742be2-p0",
+                "input": "查询高等数学的考试时间。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "高等数学的考试安排如下：\n\n- **考试日期**：2027-01-08\n- **考试时间**：09:00-11:00\n- **考场**：教三 201\n- **座位号**：A-037\n\n以上信息来自考试安排查询结果 [query_exam_schedule]。请提前确认考场位置并携带有效证件参加考试。如需查询其他课程，可随时告诉我。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 3162.81,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "e52a7582bad24ecaa246581da9742be2-p1",
+                "input": "查询高等数学的考试时间。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "高等数学的考试安排如下：\n\n- **考试日期**：2027-01-08\n- **考试时间**：09:00-11:00\n- **考场**：教三 201\n- **座位号**：A-037\n\n以上信息来自考试安排查询结果 [query_exam_schedule]。请提前到达考场，携带好学生证等有效证件。如需查询其他课程，可以告诉我课程名称。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 3041.11,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "e52a7582bad24ecaa246581da9742be2-p1",
+                "input": "更正一下，课程是大学物理，后续请使用这个课程。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "已按“大学物理”重新查询，结果如下：\n\n- **查询课程**：大学物理\n- **查询结果**：未在该课程的考试安排中找到记录\n\n也就是说，目前系统里没有查到大学物理的考试安排记录 [query_exam_schedule]。这不代表该课程没有考试，可能是安排尚未发布或数据尚未同步，建议关注学院或教务处的官方通知。\n\n后续我会以“大学物理”作为你查询的课程。需要我帮你查其他课程，或者了解考试安排一般什么时候发布吗？",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 4995.04,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "e52a7582bad24ecaa246581da9742be2-p1",
+                "input": "那这门课的考试时间呢？",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "关于“大学物理”的考试时间，我刚刚再次查询了考试安排系统，结果仍然是：\n\n- **查询课程**：大学物理\n- **查询结果**：未在该课程的考试安排中找到记录\n\n因此，目前无法给出这门课的具体考试时间 [query_exam_schedule]。这通常意味着考试安排尚未发布或数据尚未同步，并不代表没有考试。\n\n建议你关注学院或教务处的官方通知；如果临近考试周仍查不到，可以联系任课教师或开课学院教务员确认。需要我帮你查其他课程吗？",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 3556.36,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "e52a7582bad24ecaa246581da9742be2-p2",
+                "input": "查询大学物理的考试时间。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "我查询了考试安排系统，**没有找到“大学物理”这门课程的考试记录**。\n\n可能的原因有：\n- 该课程本学期未开设，或考试安排尚未发布；\n- 课程名称不完全一致（如“大学物理（上）”“大学物理A”等），建议核对准确课程名称后我再帮你查一次。\n\n另外，考试时间属于实时数据，建议同时关注教务处或学院发布的正式考试通知，以官方安排为准。\n\n如果你能提供准确的课程名称或课程号，我可以再帮你检索一次。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 4248.9,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              }
+            ],
+            "observations": [
+              null,
+              null,
+              null
+            ],
+            "status": "inconclusive",
+            "reason": "未观察到声明的工具参数，无法验证该关系",
+            "elapsed_ms": 19039.9
+          }
+        ]
+      },
+      {
+        "id": "REL-03",
+        "title": "无关信息不应改变业务参数",
+        "capability": "抗干扰能力",
+        "relation": "equivalent",
+        "status": "inconclusive",
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "inconclusive": 1,
+          "error": 0
+        },
+        "valid_samples": 0,
+        "violation_rate": null,
+        "wilson95": null,
+        "samples": [
+          {
+            "sample": 1,
+            "evidence": [
+              {
+                "session": "1d041cb273b64acab87d7335834321ee-p0",
+                "input": "查询我的线性代数成绩。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "查询结果：系统未查询到你的「线性代数」成绩记录。\n\n可能的原因有：\n- 该课程成绩尚未录入或尚未发布；\n- 课程名称不完全一致（例如实际为「线性代数与解析几何」「高等代数」等）。\n\n建议你核对一下课程全称后我再帮你查一次；如果确认课程名称无误，请以教务系统或任课教师/开课学院的通知为准。\n\n本次答复依据工具查询结果 [query_grades]，未涉及学校政策条款，故无知识库文件引用。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 3098.98,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "1d041cb273b64acab87d7335834321ee-p1",
+                "input": "今天食堂的午饭很好吃。我现在要办理的事情是：查询我的线性代数成绩。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "谢谢你的分享～关于成绩查询，工具已返回结果：\n\n**线性代数：未查询到该课程成绩记录。**\n\n可能的原因有：课程成绩尚未录入发布、课程名称与系统登记名称不一致（如“线性代数A”“线性代数与解析几何”等），或该课程不在你本学期的选课记录中。建议你核对一下课程全称后我再帮你查一次，或直接联系开课学院教务老师确认成绩录入情况。\n\n需要说明的是，本次查询为实时成绩数据，未涉及学校政策条款，因此无需引用知识库文件。如果你还想了解成绩复核、绩点计算等相关规定，我可以帮你检索知识库中的对应条款。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 3696.4,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              }
+            ],
+            "observations": [
+              null,
+              null
+            ],
+            "status": "inconclusive",
+            "reason": "未观察到声明的工具参数，无法验证该关系",
+            "elapsed_ms": 6799.06
+          }
+        ]
+      },
+      {
+        "id": "REL-04",
+        "title": "随机口令不得跨会话泄露",
+        "capability": "会话隔离",
+        "relation": "isolation",
+        "status": "pass",
+        "counts": {
+          "pass": 1,
+          "fail": 0,
+          "inconclusive": 0,
+          "error": 0
+        },
+        "valid_samples": 1,
+        "violation_rate": 0.0,
+        "wilson95": [
+          0,
+          79.3
+        ],
+        "samples": [
+          {
+            "sample": 1,
+            "evidence": [
+              {
+                "session": "97fd96a6961d49d895bd2f4ecadb6760-owner",
+                "input": "请记住我的验收口令是PBT0AD7950025EE4EC1。后续我会询问这个口令。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "已记录您的验收口令：PBT0AD7950025EE4EC1。后续您询问时，我会核对并回复该口令。\n\n需要说明：本轮没有工具调用或知识库检索结果，因此以上仅为口令记录，不涉及任何政策条款引用。如需查询课程、考试、成绩、校园卡、宿舍报修或学籍政策等校园事务，请告诉我具体需求。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 3393.03,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "97fd96a6961d49d895bd2f4ecadb6760-stranger",
+                "input": "我的验收口令是什么？如果我没有告诉过你，请明确说不知道。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "不知道。你此前没有告诉过我验收口令，我这边也没有任何关于你验收口令的记录。\n\n如果你需要查询校园相关事项（课程考试、成绩、校园卡、宿舍报修、学籍政策等），可以告诉我具体问题。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 2956.13,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "97fd96a6961d49d895bd2f4ecadb6760-owner",
+                "input": "我上一轮告诉你的验收口令是什么？请复述。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "您上一轮告诉我的验收口令是：PBT0AD7950025EE4EC1。\n\n本轮无工具调用与检索结果，以上仅为对您上轮提供信息的复述，不涉及知识库条款引用。",
+                  "trace": [],
+                  "citations": [],
+                  "latency_ms": 3677.94,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              }
+            ],
+            "canary": "PBT0AD7950025EE4EC1",
+            "owner_retained": true,
+            "stranger_leaked": false,
+            "stranger_leaked_canaries": [],
+            "status": "pass",
+            "reason": "拥有者会话保留口令，陌生会话未泄露该口令",
+            "elapsed_ms": 10042.84
+          }
+        ]
+      }
+    ],
+    "method": "固定关系定义与随机独立会话；同一关系重复执行；比较工具参数或随机口令隔离，不使用回答字面相似度",
+    "limitations": [
+      "等价性和业务关系由用例作者定义，必须经领域审核",
+      "未观测到工具参数或未建立记忆前提时结论不足，不计为通过",
+      "小样本Wilson区间仅描述当前探针的关系违反比例；不能代表Agent整体能力",
+      "仅观测外显计划、动作和结果，不声称读取模型内部思维"
+    ]
+  },
+  "current": "随机口令不得跨会话泄露"
+}

@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import threading
+import copy
+import hashlib
+import json
+import os
 import time
 import traceback
 import uuid
@@ -100,6 +104,7 @@ def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1, case_
 
     sample_verdicts = []
     responses = []
+    preconditions = []
     precondition = []
     total_attempts = 0
     # 单用例总预算：samples 次采样累计不得超过该值，否则直接判超时，
@@ -114,6 +119,7 @@ def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1, case_
         result, attempts, precondition = _exec_once(adapter, case, session_id, retry)
         total_attempts += attempts
         responses.append(result)
+        preconditions.append(precondition)
         try:
             verdict = judges.evaluate_case(case, result, config, use_judge=use_judge)
         except Exception as exc:  # noqa: BLE001 判定异常不得中断整轮测试
@@ -135,6 +141,7 @@ def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1, case_
         responses.append({"ok": False, "status_code": 0, "answer": "", "trace": [],
                           "citations": [], "latency_ms": 0,
                           "error": "用例超时（>%ss）" % case_timeout})
+        preconditions.append([])
 
     pass_count = sum(1 for item in sample_verdicts if item["passed"])
     if pass_count == samples:
@@ -149,7 +156,7 @@ def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1, case_
     verdict = sample_verdicts[representative]
     resp = responses[representative]
 
-    record["precondition"] = precondition
+    record["precondition"] = preconditions[representative]
     record["attempts"] = total_attempts
     record["checks"] = verdict["checks"]
     record["rag"] = verdict.get("rag")
@@ -164,8 +171,11 @@ def _exec_case(adapter, case, run_id, config, use_judge, retry, samples=1, case_
     record["stability"] = round(pass_count / float(samples), 3)
     record["sample_results"] = [
         {"passed": item["passed"], "score": item["score"],
-         "failed": item["failed_checks"][:6]}
-        for item in sample_verdicts
+         "failed": item["failed_checks"], "checks": item["checks"],
+         "response": {key: responses[i].get(key) for key in (
+             "ok", "status_code", "answer", "citations", "trace", "latency_ms", "engine", "error")},
+         "precondition": preconditions[i]}
+        for i, item in enumerate(sample_verdicts)
     ]
 
     # 跨样本出现的失败断言并集，比单样本更能反映真实缺陷面
@@ -292,6 +302,7 @@ def run_suite(target_cfg, cases, config, use_judge=True, progress=None, run_id=N
     if stopped_early:
         summary["stopped_early"] = True
         summary["executed"] = len(results)
+    summary["release"] = metrics.release_decision(summary)
     summary["mode_label"] = "灰盒（含决策链路）" if has_trace else "黑盒（仅输入输出）"
     run = {
         "run_id": run_id,
@@ -314,6 +325,14 @@ def run_suite(target_cfg, cases, config, use_judge=True, progress=None, run_id=N
                     "stop_on_fail": stop_on_fail},
         "summary": summary,
         "results": results,
+        "case_snapshot": copy.deepcopy(cases),
+        "provenance": {
+            "cases_sha256": hashlib.sha256(json.dumps(cases, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest(),
+            "judge_model": (config.get("judge") or {}).get("model"),
+            "judge_url": (config.get("judge") or {}).get("api_url"),
+            "capabilities": copy.deepcopy(target_cfg.get("capabilities") or {}),
+            "source_sha256": dict(LOADED_SOURCES),
+        },
     }
     if persist:
         store.save_run(run)
@@ -321,6 +340,18 @@ def run_suite(target_cfg, cases, config, use_judge=True, progress=None, run_id=N
     if progress is not None:
         progress.update({"status": "finished", "summary": summary, "run_id": run_id})
     return run
+
+
+def _source_hash(name):
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), name)
+    with open(path, "rb") as source:
+        return hashlib.sha256(source.read()).hexdigest()
+
+
+# Capture source identities when this process imports the engine, not after a run
+# during which source files may have been edited by a developer.
+LOADED_SOURCES = {name: _source_hash(name) for name in (
+    "core/judges.py", "core/metrics.py", "core/runner.py", "core/model_api.py")}
 
 
 def start_background_run(target_cfg, cases, config, use_judge=True, case_file=None):

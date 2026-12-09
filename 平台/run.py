@@ -171,7 +171,10 @@ def main():
         if not run:
             print("找不到运行记录：%s" % args.stability)
             return 2
-        by_id = {item.get("id"): item for item in store.load_cases(run.get("case_file") or args.case)}
+        snapshot = run.get("case_snapshot")
+        by_id = {item.get("id"): item for item in (snapshot if snapshot is not None else
+                  store.load_cases(run.get("case_file") or args.case))}
+        config = dict(config, _capabilities=(run.get("provenance") or {}).get("capabilities") or {})
         results = []
         for record in run.get("results") or []:
             if args.limit and len(results) >= args.limit:
@@ -184,6 +187,8 @@ def main():
             item["case_id"] = record.get("id")
             results.append(item)
         summary = stability_mod.summarize(results)
+        print("语义判定完成 %d，跳过 %d；完整验证 %d 条" % (
+            summary["l2_completed"], summary["l2_skipped"], summary["l2_validated_cases"]))
         print("判定稳定性：%s　%d 条用例 × %d 次判定" % (args.stability, summary["cases"], args.repeats))
         print("断言翻转率 %.1f%%（%d/%d）　不稳定用例 %d 条　最大分差 %.2f" % (
             summary["flip_rate"], summary["flaky_checks"], summary["checks"],
