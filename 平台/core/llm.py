@@ -11,6 +11,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from .model_api import request_model
 
 # ---------------------------------------------------------------- 异常
 
@@ -51,20 +52,12 @@ def resolve_api_key(cfg):
 
 def post_json(url, body, api_key, timeout):
     """向模型接口发一次 POST，返回解析后的响应对象。"""
-    data = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=data,
-        headers={"Content-Type": "application/json", "Authorization": "Bearer " + api_key},
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read().decode("utf-8", errors="replace"))
+        return request_model(url, body, api_key, timeout)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:400]
         raise LLMError("模型接口返回 %s：%s" % (exc.code, detail))
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
         raise LLMError("模型接口连接失败：%s" % exc)
 
 

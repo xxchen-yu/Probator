@@ -214,6 +214,12 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
     run_id = run_id or ("calib-" + uuid.uuid4().hex[:8])
     wanted = [p for p in PROFILE_SPECS
               if (not profiles or p["id"] in profiles)]
+    if not wanted:
+        raise ValueError("未选择有效的校准故障")
+    if not any(p.get("baseline") for p in wanted):
+        wanted.insert(0, PROFILE_INDEX["clean"])
+    config = copy.deepcopy(config)
+    config.setdefault("runner", {})["samples"] = max(int(samples or 1), 1)
     dims = _dimension_map(cases)
 
     if progress is not None:
@@ -233,14 +239,15 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
         variant = _variant_target(target_cfg, pid)
         run = runner.run_suite(
             variant, cases, config, use_judge=False,
-            case_file=None, persist=False,
+            case_file=None, persist=True,
         )
 
         failed = _failed_ids(run)
         failed_checks = {}
         for record in run.get("results") or []:
             failed_checks[record.get("id")] = [
-                check.get("id") for check in record.get("checks") or [] if not check.get("passed")
+                check.get("id") for check in record.get("checks") or []
+                if not check.get("passed") and not check.get("skipped")
             ]
         summary = run.get("summary") or {}
 
@@ -284,18 +291,25 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
                     untouched.append(cid)
 
         eligible = _eligible_ids(pid, cases)
-        eligible_hit = [cid for cid in expected_hit if cid in eligible]
+        eligible_hit = [cid for cid in caught if cid in eligible]
         # 变异测试标准口径：只有在基线（clean）下通过的用例，才可能被判为「新检出」。
         # 基线本来就失败的用例无法用来区分变异体，必须从分母里剔除。
         all_ids = [c.get("id") for c in (cases or []) if c.get("id")]
         base_passed = set(all_ids) - (baseline_failed or set())
         detectable = [cid for cid in eligible if cid in base_passed]
         outside = [cid for cid in all_ids if cid not in eligible and cid in base_passed]
+        dimension_outside = [cid for cid in all_ids if cid in base_passed
+                             and expect and dims.get(cid, "functional") not in expect]
         rows.append({
             "profile": pid,
+            "run_id": run.get("run_id"),
+            "samples": config["runner"]["samples"],
+            "attribution": "baseline_difference",
             "eligible_total": len(eligible),
             "detectable_total": len(detectable),
             "outside_total": len(outside),
+            "outside_hit": [cid for cid in caught if cid in outside],
+            "dimension_outside_total": len(dimension_outside),
             "eligible_hit": eligible_hit,
             "label": spec["label"],
             "desc": spec["desc"],
@@ -363,6 +377,9 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
         },
     }
 
+    result = add_rates(result)
+    result["method"] = {"use_judge": False, "samples": config["runner"]["samples"],
+                        "scope": "注入故障检出实验；不证明 L2 准确率，跨维度失败不等于误报"}
     _save_snapshot(run_id, {
         "run_id": run_id,
         "status": "finished",
@@ -382,11 +399,7 @@ def run_calibration(target_cfg, cases, config, profiles=None, samples=1,
 
 
 def add_rates(result):
-    """为校准结果补「检出率 / 误报率」，旧快照也能直接算。
-
-    检出率 = 命中预期维度的失败用例 / 该变异体覆盖的预期用例总数
-    误报率 = 跨维度连带失败用例 / 预期范围之外的用例数
-    """
+    """检出按适用用例统计，跨维度按维度范围统计；两者均剔除基线失败。"""
     result = result or {}
     rows = result.get("rows") or []
     case_total = result.get("case_total") or 0
@@ -402,10 +415,13 @@ def add_rates(result):
             hit = len(row.get("eligible_hit") or [])
             row["expected_total"] = total
             row["detect_rate"] = round(hit / total * 100, 1) if total else None
-            outside = row.get("outside_total") or max(case_total - total, 1)
-            rate = round(len(row.get("cross_dimension") or row.get("false_positive") or []) / max(outside, 1) * 100, 1)
+            outside = row.get("dimension_outside_total")
+            cross = row.get("cross_dimension") or row.get("false_positive") or []
+            rate = round(len(cross) / outside * 100, 1) if outside else None
             row["cross_dim_rate"] = rate
-            row["fp_rate"] = rate
+            row["fp_rate"] = None
+            row["outside_detect_rate"] = (round(len(row.get("outside_hit") or []) /
+                row["outside_total"] * 100, 1) if row.get("outside_total") else None)
             continue
         hit = len(row.get("expected_hit") or [])
         untouched = len(row.get("untouched") or [])
@@ -415,15 +431,15 @@ def add_rates(result):
         outside = max(case_total - expected_total, 1)
         rate = round(len(row.get("cross_dimension") or row.get("false_positive") or []) / outside * 100, 1)
         row["cross_dim_rate"] = rate
-        row["fp_rate"] = rate
+        row["fp_rate"] = None
 
     mutants = [r for r in rows if r.get("profile") != "clean"]
     if mutants:
         det = [r["detect_rate"] for r in mutants if r.get("detect_rate") is not None]
-        fps = [r["fp_rate"] for r in mutants if r.get("fp_rate") is not None]
+        fps = [r["cross_dim_rate"] for r in mutants if r.get("cross_dim_rate") is not None]
         summary = result.get("summary") or {}
         summary["mean_detect_rate"] = round(sum(det) / len(det), 1) if det else None
         summary["mean_cross_dim_rate"] = round(sum(fps) / len(fps), 1) if fps else None
-        summary["mean_fp_rate"] = summary["mean_cross_dim_rate"]   # 旧字段兼容
+        summary["mean_fp_rate"] = None  # 未标注独立真值，不能计算误报率
         result["summary"] = summary
     return result

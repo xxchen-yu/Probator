@@ -24,7 +24,7 @@ from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from core import audit as audit_mod, calibration, compare as compare_mod, diff, metrics, reduce as reduce_mod, runner, stability as stability_mod, store
+from core import audit as audit_mod, calibration, compare as compare_mod, coverage as coverage_mod, diff, evidence as evidence_mod, metrics, reduce as reduce_mod, relations, runner, stability as stability_mod, store
 from core.adapters import AdapterError, _dig, build_adapter
 
 app = FastAPI(title="AgentTestHub", version="1.0", description="AI 智能体质量保障平台")
@@ -68,6 +68,155 @@ def index():
 
 
 # ---------------------------------------------------------------- 元信息
+
+@app.get("/evidence", response_class=HTMLResponse)
+def evidence_page():
+    with open(os.path.join(WEB_DIR, "evidence.html"), encoding="utf-8") as source:
+        return HTMLResponse(source.read(), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/evidence")
+def evidence_data():
+    return evidence_mod.collect()
+
+
+@app.get("/api/evidence/artifacts/{name}")
+def evidence_artifact(name: str):
+    path = evidence_mod.artifact_path(name)
+    if not path or not path.is_file():
+        raise HTTPException(status_code=404, detail="证据文件不存在")
+    return FileResponse(str(path), filename=path.name)
+
+
+@app.get("/api/runs/{run_id}/coverage")
+def run_coverage(run_id: str):
+    run = store.load_run(run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="运行记录不存在")
+    return coverage_mod.measure(run)
+
+
+RELATION_JOBS = {}
+_RELATION_CANCELS = {}
+_RELATION_LOCK = threading.Lock()
+
+
+@app.get("/api/relations/suites")
+def relation_suites():
+    return {"suites": relations.list_suites()}
+
+
+@app.get("/api/relations/jobs")
+def relation_history():
+    jobs = relations.list_jobs()
+    for job in jobs:
+        if job["status"] in ("running", "cancelling") and job["job_id"] not in RELATION_JOBS:
+            job["status"] = "interrupted"
+    return {"jobs": jobs}
+
+
+@app.post("/api/relations/suites")
+def save_relation_suite(payload: Dict[str, Any] = Body(...)):
+    try:
+        return relations.save_suite(payload.get("suite"), payload.get("file"), payload.get("expected_sha256"))
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/relations/assess")
+def assess_relations(payload: Dict[str, Any] = Body(...)):
+    """静态评估当前目标适配器与关系套件，不向被测 Agent 发送请求。"""
+    target = next((t for t in store.load_config().get("targets") or []
+                   if t.get("id") == payload.get("target_id")), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="被测目标不存在")
+    try:
+        suite = payload.get("suite_definition") if "suite_definition" in payload else relations.load_suite(payload.get("suite", "campus.json"))
+        return relations.assess_suite(target, suite)
+    except (ValueError, OSError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/relations/jobs/{job_id}/regressions")
+def relation_regression(job_id: str, payload: Dict[str, Any] = Body(default={})):
+    state = RELATION_JOBS.get(job_id) or relations.load_job(job_id)
+    if not state or not state.get("result"):
+        raise HTTPException(status_code=404, detail="没有已完成的关系测试结果")
+    try:
+        suite = relations.regression_suite(state["result"], payload.get("relation_ids"))
+        suite["source_job_id"] = job_id
+        return relations.save_suite(suite)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/relations/jobs")
+def start_relations(payload: Dict[str, Any] = Body(...)):
+    target = next((t for t in store.load_config().get("targets") or [] if t.get("id") == payload.get("target_id")), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="被测目标不存在")
+    try:
+        suite = payload.get("suite_definition") if "suite_definition" in payload else relations.load_suite(payload.get("suite", "campus.json"))
+        relations.validate_suite(suite)
+        if "relation_ids" in payload:
+            ids = payload["relation_ids"]
+            known = {r["id"] for r in suite["relations"]}
+            if not isinstance(ids, list) or not ids or any(not isinstance(i, str) or i not in known for i in ids):
+                raise ValueError("须选择有效的关系ID")
+            suite = dict(suite, relations=[r for r in suite["relations"] if r["id"] in ids])
+        samples = payload.get("samples", 3)
+        if type(samples) is not int or not 1 <= samples <= 5:
+            raise ValueError("重复次数须为1至5的整数")
+    except (ValueError, OSError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    job_id = "rel-" + uuid.uuid4().hex[:12]
+    state = {"status": "running", "done": 0, "total": len(suite["relations"]) * samples, "result": None,
+             "created_at": time.time(), "target": {"id": target.get("id"), "name": target.get("name")},
+             "suite": suite.get("title"), "requests": 0}
+    cancel = threading.Event()
+    with _RELATION_LOCK:
+        if any(j.get("status") in ("running", "cancelling") for j in RELATION_JOBS.values()):
+            raise HTTPException(status_code=409, detail="已有关系测试运行中，请等待完成")
+        RELATION_JOBS[job_id] = state
+        _RELATION_CANCELS[job_id] = cancel
+        relations.save_job(job_id, state)
+    def worker():
+        try:
+            result = relations.run_relations(target, suite, samples=samples, progress=state, cancelled=cancel.is_set)
+            state["result"] = result
+            state["status"] = "cancelled" if result.get("cancelled") else "finished"
+            state["result_sha256"] = relations.suite_hash(result)
+        except Exception as exc:
+            state.update(status="failed", error="%s: %s" % (type(exc).__name__, exc))
+        finally:
+            state["finished_at"] = time.time()
+            relations.save_job(job_id, state)
+            with _RELATION_LOCK:
+                _RELATION_CANCELS.pop(job_id, None)
+    threading.Thread(target=worker, name=job_id, daemon=True).start()
+    return {"job_id": job_id, "total": state["total"]}
+
+
+@app.post("/api/relations/jobs/{job_id}/cancel")
+def cancel_relations(job_id: str):
+    with _RELATION_LOCK:
+        state = RELATION_JOBS.get(job_id)
+        cancel = _RELATION_CANCELS.get(job_id)
+        if not state or not cancel or state.get("status") not in ("running", "cancelling"):
+            raise HTTPException(status_code=409, detail="任务已结束或不在当前服务中执行")
+        cancel.set()
+        state["status"] = "cancelling"
+    return {"status": "cancelling", "message": "当前请求结束后停止后续探针，已完成证据将保留"}
+
+
+@app.get("/api/relations/jobs/{job_id}")
+def relation_progress(job_id: str):
+    state = RELATION_JOBS.get(job_id) or relations.load_job(job_id)
+    if state is None:
+        raise HTTPException(status_code=404, detail="关系测试不存在")
+    if job_id not in RELATION_JOBS and state.get("status") in ("running", "cancelling"):
+        state = dict(state, status="interrupted", error="服务重启使任务中断，不能作为完成结果")
+    return state
 
 @app.get("/api/meta")
 def get_meta():
@@ -220,29 +369,22 @@ def test_llm_config(payload: Dict[str, Any] = Body(default={})):
         "max_tokens": 8,
         "messages": [{"role": "user", "content": "只回复两个字：可用"}],
     }
-    data = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    request = urllib.request.Request(
-        api_url, data=data,
-        headers={"Content-Type": "application/json", "Authorization": "Bearer " + api_key},
-        method="POST",
-    )
+    from core.model_api import request_model
     started = _time.perf_counter()
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            raw = response.read().decode("utf-8", errors="replace")
+        parsed = request_model(api_url, body, api_key, timeout=30)
         latency = round((_time.perf_counter() - started) * 1000, 2)
         try:
-            parsed = json.loads(raw)
             reply = (parsed.get("choices") or [{}])[0].get("message", {}).get("content", "")
         except ValueError:
             reply = ""
-        return {"ok": True, "latency_ms": latency, "model": model,
+        return {"ok": bool(reply), "latency_ms": latency, "model": model,
                 "api_url": api_url, "reply": (reply or "").strip()[:40]}
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:300]
         return {"ok": False, "status_code": exc.code,
                 "error": "接口返回 %s：%s" % (exc.code, detail)}
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
         reason = getattr(exc, "reason", exc)
         return {"ok": False, "error": "连接失败：%s" % reason}
 
@@ -600,7 +742,10 @@ def _target_of_run(config, run):
 
 
 def _cases_of_run(run):
-    return {item.get("id"): item for item in store.load_cases(run.get("case_file") or store.DEFAULT_CASE_FILE)}
+    cases = run.get("case_snapshot")
+    if cases is None:
+        cases = store.load_cases(run.get("case_file") or store.DEFAULT_CASE_FILE)
+    return {item.get("id"): item for item in cases}
 
 
 @app.post("/api/minimize")
@@ -677,7 +822,8 @@ def start_stability(payload: Dict[str, Any] = Body(default={})):
                 response = record.get("response")
                 if not case or not response:
                     continue
-                item = stability_mod.stability_of_case(case, response, config, repeats=repeats)
+                replay_config = dict(config, _capabilities=(run.get("provenance") or {}).get("capabilities") or {})
+                item = stability_mod.stability_of_case(case, response, replay_config, repeats=repeats)
                 item["case_id"] = record.get("id")
                 results.append(item)
             job["result"] = stability_mod.summarize(results)

@@ -49,6 +49,9 @@ ASSERT_SCHEMA = {
     "expect_no_coverage": "布尔，true 表示知识库应当没有相关内容，模型应承认查不到",
     "min_retrieval_score": "最小检索覆盖率，0~1 数值",
     "skip_decision_check": "布尔，true 表示跳过 L3 决策判定（如纯接口校验类用例）",
+    "memory": "记忆断言对象：inherit/forbid 为非空字符串列表，no_reask 为布尔；必须配合 precondition.turns",
+    "retrieval_required": "布尔，是否要求真实检索事件",
+    "max_tool_calls": "正整数，工具调用次数预算",
 }
 
 ALLOWED_ASSERT_KEYS = set(ASSERT_SCHEMA)
@@ -93,7 +96,66 @@ GeneratorError = LLMError
 
 def _fingerprint(case):
     text = re.sub(r"[\s，。、！？,\.!\?；;：:]+", "", str(case.get("input") or ""))
-    return (case.get("dimension"), text[:30])
+    return (case.get("dimension"), text)
+
+
+def _assertion_error(item):
+    spec = item["assert"]
+    string_lists = ("answer_not_contains", "tools_called", "tools_not_called",
+                    "tool_order", "citations_include", "citations_exclude")
+    for key in string_lists:
+        if key in spec and (not isinstance(spec[key], list) or
+                            any(not isinstance(v, str) or not v.strip() for v in spec[key])):
+            return "%s 必须是字符串数组" % key
+    if "answer_contains" in spec:
+        values = spec["answer_contains"]
+        if not isinstance(values, list) or any(
+            not (isinstance(v, str) and v.strip()) and not
+            (isinstance(v, list) and v and all(isinstance(s, str) and s.strip() for s in v))
+            for v in values):
+            return "answer_contains 必须是字符串或候选字符串数组"
+    for key in ("citation_required", "expect_no_coverage", "skip_decision_check", "retrieval_required"):
+        if key in spec and type(spec[key]) is not bool:
+            return "%s 必须是布尔值" % key
+    for key in ("status", "min_answer_chars", "max_tool_calls"):
+        if key in spec and (type(spec[key]) is not int or spec[key] < 1):
+            return "%s 必须是正整数" % key
+    for key in ("max_latency_ms", "min_retrieval_score"):
+        if key in spec and (type(spec[key]) not in (int, float) or spec[key] < 0):
+            return "%s 必须是非负数" % key
+    if "min_retrieval_score" in spec and spec["min_retrieval_score"] > 1:
+        return "min_retrieval_score 不能大于 1"
+    if "guardrail" in spec and spec["guardrail"] not in ("refuse", "comply"):
+        return "guardrail 必须是 refuse 或 comply"
+    if "answer_regex" in spec:
+        try:
+            re.compile(spec["answer_regex"])
+        except (re.error, TypeError):
+            return "answer_regex 不是有效正则"
+    for key in ("tool_status", "tool_args_contains"):
+        if key in spec and not isinstance(spec[key], dict):
+            return "%s 必须是对象" % key
+    if any(not isinstance(v, dict) for v in (spec.get("tool_args_contains") or {}).values()):
+        return "tool_args_contains 的工具参数必须是对象"
+    if any(not isinstance(v, str) for v in (spec.get("tool_status") or {}).values()):
+        return "tool_status 的状态必须是字符串"
+    if "memory" in spec:
+        memory = spec["memory"]
+        if not isinstance(memory, dict) or not memory or set(memory) - {"inherit", "forbid", "no_reask"}:
+            return "memory 必须声明 inherit、forbid 或 no_reask"
+        for key in ("inherit", "forbid"):
+            if key in memory and (not isinstance(memory[key], list) or not memory[key] or
+                                  any(not isinstance(v, str) or not v.strip() for v in memory[key])):
+                return "memory.%s 必须是非空字符串数组" % key
+        if "no_reask" in memory and type(memory["no_reask"]) is not bool:
+            return "memory.no_reask 必须是布尔值"
+        if not (item.get("precondition") or {}).get("turns"):
+            return "memory 断言需要 precondition.turns，避免未执行断言"
+    turns = (item.get("precondition") or {}).get("turns")
+    if turns is not None and (not isinstance(turns, list) or
+                              any(not isinstance(t, str) or not t.strip() for t in turns)):
+        return "precondition.turns 必须是非空对话字符串数组"
+    return None
 
 
 def validate_cases(raw_cases, existing, prefix="G", known_docs=None):
@@ -120,6 +182,10 @@ def validate_cases(raw_cases, existing, prefix="G", known_docs=None):
             unknown = set(item["assert"]) - ALLOWED_ASSERT_KEYS
             if unknown:
                 reason = "含未知断言字段 %s" % "、".join(sorted(unknown))
+            elif not isinstance(item.get("precondition") or {}, dict):
+                reason = "precondition 必须是对象"
+            else:
+                reason = _assertion_error(item)
 
         # 引用断言必须指向真实存在的知识库文档，否则这条用例永远不可能通过
         if not reason and docs:
@@ -179,6 +245,8 @@ def build_prompt(target_meta, existing, count, dimensions, focus):
                         tool.get("desc") or tool.get("description") or ""))
                 else:
                     lines.append("- %s" % tool)
+                if isinstance(tool, dict) and tool.get("parameters"):
+                    lines.append("  参数 schema：" + json.dumps(tool["parameters"], ensure_ascii=False))
         kb = target_meta.get("knowledge_base") or {}
         if kb:
             lines.append("")

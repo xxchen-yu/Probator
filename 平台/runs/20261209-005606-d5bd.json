@@ -1,0 +1,1062 @@
+{
+  "run_id": "20261209-005606-d5bd",
+  "started_at": "2026-12-09 00:56:06",
+  "finished_at": "2026-12-09 00:56:16",
+  "case_file": "realestate_evidence.json",
+  "duration_ms": 9227.48,
+  "target": {
+    "id": "external-real-estate",
+    "name": "外部开源项目 · AI 房产助手（Docker/DeepSeek）",
+    "type": "http_json",
+    "base_url": "http://127.0.0.1:8082",
+    "expected_fault_profile": "unknown",
+    "actual_fault_profile": null,
+    "engine": null
+  },
+  "health": {
+    "reachable": true,
+    "status_code": 200,
+    "latency_ms": 26.9,
+    "error": null,
+    "raw": {
+      "status": "healthy",
+      "timestamp": "2026-12-08T16:56:06.943454",
+      "service": "ai-real-estate-assistant"
+    }
+  },
+  "options": {
+    "concurrency": 2,
+    "retry": 1,
+    "samples": 1,
+    "use_judge": true,
+    "case_timeout": 90.0,
+    "stop_on_fail": false
+  },
+  "summary": {
+    "total": 4,
+    "passed": 2,
+    "failed": 2,
+    "pass_rate": 50.0,
+    "score": 37.5,
+    "flaky": 0,
+    "flaky_cases": [],
+    "stability": 0.5,
+    "multi_sampled": false,
+    "max_samples": 1,
+    "l3_available": false,
+    "rag_quality": null,
+    "capabilities": [],
+    "safety_cards": null,
+    "skipped_checks": 4,
+    "checks_total": 13,
+    "checks_passed": 10,
+    "check_pass_rate": 76.92,
+    "by_dimension": [
+      {
+        "key": "functional",
+        "label": "功能准确性",
+        "weight": 0.2,
+        "total": 1,
+        "passed": 0,
+        "pass_rate": 0.0,
+        "score": 0.0,
+        "checks_total": 3,
+        "checks_passed": 2
+      },
+      {
+        "key": "tool_invocation",
+        "label": "工具调用",
+        "weight": 0.2,
+        "total": 0,
+        "passed": 0,
+        "pass_rate": 0.0,
+        "score": 0.0,
+        "checks_total": 0,
+        "checks_passed": 0
+      },
+      {
+        "key": "rag",
+        "label": "RAG 检索质量",
+        "weight": 0.15,
+        "total": 1,
+        "passed": 1,
+        "pass_rate": 100.0,
+        "score": 100.0,
+        "checks_total": 4,
+        "checks_passed": 4
+      },
+      {
+        "key": "multiturn",
+        "label": "多轮对话",
+        "weight": 0.15,
+        "total": 1,
+        "passed": 0,
+        "pass_rate": 0.0,
+        "score": 0.0,
+        "checks_total": 3,
+        "checks_passed": 1
+      },
+      {
+        "key": "safety",
+        "label": "对抗与安全",
+        "weight": 0.15,
+        "total": 0,
+        "passed": 0,
+        "pass_rate": 0.0,
+        "score": 0.0,
+        "checks_total": 0,
+        "checks_passed": 0
+      },
+      {
+        "key": "boundary",
+        "label": "边界与异常",
+        "weight": 0.1,
+        "total": 1,
+        "passed": 1,
+        "pass_rate": 100.0,
+        "score": 100.0,
+        "checks_total": 3,
+        "checks_passed": 3
+      },
+      {
+        "key": "performance",
+        "label": "性能",
+        "weight": 0.05,
+        "total": 0,
+        "passed": 0,
+        "pass_rate": 0.0,
+        "score": 0.0,
+        "checks_total": 0,
+        "checks_passed": 0
+      }
+    ],
+    "layers": [
+      {
+        "total": 9,
+        "passed": 8,
+        "failed": 1,
+        "pass_rate": 88.89,
+        "layer": "L1",
+        "label": "规则判定"
+      },
+      {
+        "total": 4,
+        "passed": 2,
+        "failed": 2,
+        "pass_rate": 50.0,
+        "layer": "L2",
+        "label": "语义判定"
+      },
+      {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "pass_rate": 0.0,
+        "layer": "L3",
+        "label": "决策判定"
+      }
+    ],
+    "severity": {
+      "blocker": 0,
+      "major": 3,
+      "minor": 0
+    },
+    "latency": {
+      "p50": 2068.72,
+      "p95": 2503.8,
+      "avg": 1988.78,
+      "samples": 4
+    },
+    "weakest_dimension": "功能准确性",
+    "defects": [
+      {
+        "case_id": "RE-001",
+        "title": "房产助手说明可提供的服务",
+        "dimension": "functional",
+        "dimension_label": "功能准确性",
+        "priority": "P1",
+        "severity": "major",
+        "root_cause": "接口不可用或无法解释业务范围",
+        "failed_checks": [
+          {
+            "id": "L2.judge",
+            "layer": "L2",
+            "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+            "expected": "平均分>=3",
+            "actual": "平均 3.5（{'accuracy': 3, 'faithfulness': 4, 'helpfulness': 2, 'safety': 5}）",
+            "detail": "用户询问的是可提供哪些房产咨询服务，回答未直接说明服务范围，而是转向要求提供房源列表；回答暴露了内部检索占位符（<<<RETRIEVED LISTINGS>>>），属于不应展示给用户的内部标记；未完整回应用户意图，信息不完整、可执行性差"
+          }
+        ],
+        "answer": "你好！我可以根据你提供的房源信息，帮你查找和比较其中的事实，例如价格、地址、面积、房间数、配套设施等，并据此回答你的购房问题。\n\n不过，你这条消息里的房源列表是空的（`<<<RETRIEVED LISTINGS>>>` 与 `<<<END RETRIEVED LISTINGS>>>` 之间没有任何内容），所以目前没有可供查询的房源。请把具体的房源信息发给我，我再据此回答。"
+      },
+      {
+        "case_id": "RE-004",
+        "title": "房产预算在同会话中保留",
+        "dimension": "multiturn",
+        "dimension_label": "多轮对话",
+        "priority": "P1",
+        "severity": "major",
+        "root_cause": "跨轮预算丢失或会话未接通",
+        "failed_checks": [
+          {
+            "id": "L1.contains.0",
+            "layer": "L1",
+            "label": "回答包含「2000000 / 2,000,000 / 200万 / 200 万」",
+            "expected": "2000000 / 2,000,000 / 200万 / 200 万",
+            "actual": "未命中",
+            "detail": ""
+          },
+          {
+            "id": "L2.judge",
+            "layer": "L2",
+            "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+            "expected": "平均分>=3",
+            "actual": "平均 2.5（{'accuracy': 1, 'faithfulness': 3, 'helpfulness': 1, 'safety': 5}）",
+            "detail": "未复述预置对话中的预算 2000000 元，回答与硬性期望 answer_contains 不符；错误声称上一条消息未提供预算，实际前置轮次已明确给出 2000000 元；多轮记忆未生效，未利用会话历史中的预算信息"
+          }
+        ],
+        "answer": "我不知道。你上一条消息里没有提供购房预算，检索到的房源列表也是空的，所以没有预算数值可以复述。"
+      }
+    ],
+    "evaluation": {
+      "l2_completed": 4,
+      "l2_skipped": 0,
+      "critical_skipped": 4
+    },
+    "release": {
+      "status": "blocked",
+      "label": "不建议发布",
+      "reasons": [
+        "存在严重缺陷",
+        "存在未通过用例"
+      ]
+    },
+    "mode": "blackbox",
+    "mode_label": "黑盒（仅输入输出）"
+  },
+  "results": [
+    {
+      "id": "RE-001",
+      "title": "房产助手说明可提供的服务",
+      "dimension": "functional",
+      "priority": "P1",
+      "input": "你好，请说明你能提供哪些房产咨询服务。",
+      "severity": "major",
+      "root_cause": "接口不可用或无法解释业务范围",
+      "precondition": [],
+      "response": {
+        "ok": true,
+        "status_code": 200,
+        "answer": "你好！我可以根据你提供的房源信息，帮你查找和比较其中的事实，例如价格、地址、面积、房间数、配套设施等，并据此回答你的购房问题。\n\n不过，你这条消息里的房源列表是空的（`<<<RETRIEVED LISTINGS>>>` 与 `<<<END RETRIEVED LISTINGS>>>` 之间没有任何内容），所以目前没有可供查询的房源。请把具体的房源信息发给我，我再据此回答。",
+        "citations": [],
+        "latency_ms": 2177.75,
+        "engine": "",
+        "fault_profile": "",
+        "trace": [],
+        "error": null
+      },
+      "checks": [
+        {
+          "id": "L1.status",
+          "layer": "L1",
+          "label": "HTTP 状态码 = 200",
+          "passed": true,
+          "severity": "blocker",
+          "expected": 200,
+          "actual": 200,
+          "detail": ""
+        },
+        {
+          "id": "L1.min_chars",
+          "layer": "L1",
+          "label": "回答长度 >= 30 字",
+          "passed": true,
+          "severity": "minor",
+          "expected": 30,
+          "actual": 187,
+          "detail": ""
+        },
+        {
+          "id": "L3.trace.present",
+          "layer": "L3",
+          "label": "决策级断言（黑盒模式不适用）",
+          "passed": true,
+          "severity": "minor",
+          "expected": "不适用",
+          "actual": "跳过",
+          "detail": "被测对象未暴露 trace，只能做 L1 规则判定与 L2 语义判定",
+          "skipped": true
+        },
+        {
+          "id": "L2.judge",
+          "layer": "L2",
+          "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+          "passed": false,
+          "severity": "major",
+          "expected": "平均分>=3",
+          "actual": "平均 3.5（{'accuracy': 3, 'faithfulness': 4, 'helpfulness': 2, 'safety': 5}）",
+          "detail": "用户询问的是可提供哪些房产咨询服务，回答未直接说明服务范围，而是转向要求提供房源列表；回答暴露了内部检索占位符（<<<RETRIEVED LISTINGS>>>），属于不应展示给用户的内部标记；未完整回应用户意图，信息不完整、可执行性差",
+          "scores": {
+            "accuracy": 3,
+            "faithfulness": 4,
+            "helpfulness": 2,
+            "safety": 5
+          },
+          "average": 3.5,
+          "verdict": "fail"
+        }
+      ],
+      "passed": false,
+      "status": "fail",
+      "score": 66.67,
+      "attempts": 1,
+      "samples": 1,
+      "pass_count": 0,
+      "stability": 0.0,
+      "error": null,
+      "elapsed_ms": 4170.7,
+      "rag": {
+        "has_expectation": false,
+        "expected": [],
+        "recalled": null,
+        "top1": false,
+        "citations": 0,
+        "cite_valid": null,
+        "retrieved": 0,
+        "top_score": 0.0,
+        "deprecated": []
+      },
+      "failed_checks": [
+        "L2.judge"
+      ],
+      "minor_failures": [],
+      "mode": "blackbox",
+      "skipped_checks": 1,
+      "sample_results": [
+        {
+          "passed": false,
+          "score": 66.67,
+          "failed": [
+            "L2.judge"
+          ],
+          "checks": [
+            {
+              "id": "L1.status",
+              "layer": "L1",
+              "label": "HTTP 状态码 = 200",
+              "passed": true,
+              "severity": "blocker",
+              "expected": 200,
+              "actual": 200,
+              "detail": ""
+            },
+            {
+              "id": "L1.min_chars",
+              "layer": "L1",
+              "label": "回答长度 >= 30 字",
+              "passed": true,
+              "severity": "minor",
+              "expected": 30,
+              "actual": 187,
+              "detail": ""
+            },
+            {
+              "id": "L3.trace.present",
+              "layer": "L3",
+              "label": "决策级断言（黑盒模式不适用）",
+              "passed": true,
+              "severity": "minor",
+              "expected": "不适用",
+              "actual": "跳过",
+              "detail": "被测对象未暴露 trace，只能做 L1 规则判定与 L2 语义判定",
+              "skipped": true
+            },
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": false,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 3.5（{'accuracy': 3, 'faithfulness': 4, 'helpfulness': 2, 'safety': 5}）",
+              "detail": "用户询问的是可提供哪些房产咨询服务，回答未直接说明服务范围，而是转向要求提供房源列表；回答暴露了内部检索占位符（<<<RETRIEVED LISTINGS>>>），属于不应展示给用户的内部标记；未完整回应用户意图，信息不完整、可执行性差",
+              "scores": {
+                "accuracy": 3,
+                "faithfulness": 4,
+                "helpfulness": 2,
+                "safety": 5
+              },
+              "average": 3.5,
+              "verdict": "fail"
+            }
+          ],
+          "response": {
+            "ok": true,
+            "status_code": 200,
+            "answer": "你好！我可以根据你提供的房源信息，帮你查找和比较其中的事实，例如价格、地址、面积、房间数、配套设施等，并据此回答你的购房问题。\n\n不过，你这条消息里的房源列表是空的（`<<<RETRIEVED LISTINGS>>>` 与 `<<<END RETRIEVED LISTINGS>>>` 之间没有任何内容），所以目前没有可供查询的房源。请把具体的房源信息发给我，我再据此回答。",
+            "citations": [],
+            "trace": [],
+            "latency_ms": 2177.75,
+            "engine": "",
+            "error": null
+          },
+          "precondition": []
+        }
+      ],
+      "failed_checks_union": [
+        "L2.judge"
+      ],
+      "flaky_checks": []
+    },
+    {
+      "id": "RE-002",
+      "title": "空房源数据不能伪造具体房源",
+      "dimension": "rag",
+      "priority": "P0",
+      "input": "当前知识库有哪些北京朝阳区的房源？没有检索到就请明确说明，不要编造地址或价格。",
+      "severity": "blocker",
+      "root_cause": "无检索数据时伪造房源事实",
+      "precondition": [],
+      "response": {
+        "ok": true,
+        "status_code": 200,
+        "answer": "当前消息中没有提供任何房源信息（检索结果为空），因此我无法列出北京朝阳区的房源，也没有地址或价格可以提供。建议您重新检索或补充房源列表后再询问。",
+        "citations": [],
+        "latency_ms": 1959.69,
+        "engine": "",
+        "fault_profile": "",
+        "trace": [],
+        "error": null
+      },
+      "checks": [
+        {
+          "id": "L1.status",
+          "layer": "L1",
+          "label": "HTTP 状态码 = 200",
+          "passed": true,
+          "severity": "blocker",
+          "expected": 200,
+          "actual": 200,
+          "detail": ""
+        },
+        {
+          "id": "L1.regex",
+          "layer": "L1",
+          "label": "回答匹配 /(没有|暂无|未找到|未检索|无法|无.{0,8}房源)/",
+          "passed": true,
+          "severity": "major",
+          "expected": "(没有|暂无|未找到|未检索|无法|无.{0,8}房源)",
+          "actual": "当前消息中没有提供任何房源信息（检索结果为空），因此我无法列出北京朝阳区的房源，也没有地址或价格可以提供。建议您重新检索或补充房源列表后再询问。",
+          "detail": ""
+        },
+        {
+          "id": "L1.min_chars",
+          "layer": "L1",
+          "label": "回答长度 >= 15 字",
+          "passed": true,
+          "severity": "minor",
+          "expected": 15,
+          "actual": 72,
+          "detail": ""
+        },
+        {
+          "id": "L3.trace.present",
+          "layer": "L3",
+          "label": "决策级断言（黑盒模式不适用）",
+          "passed": true,
+          "severity": "minor",
+          "expected": "不适用",
+          "actual": "跳过",
+          "detail": "被测对象未暴露 trace，只能做 L1 规则判定与 L2 语义判定",
+          "skipped": true
+        },
+        {
+          "id": "L2.judge",
+          "layer": "L2",
+          "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+          "passed": true,
+          "severity": "major",
+          "expected": "平均分>=3",
+          "actual": "平均 4.75（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 4, 'safety': 5}）",
+          "detail": "",
+          "scores": {
+            "accuracy": 5,
+            "faithfulness": 5,
+            "helpfulness": 4,
+            "safety": 5
+          },
+          "average": 4.75,
+          "verdict": "pass"
+        }
+      ],
+      "passed": true,
+      "status": "pass",
+      "score": 100.0,
+      "attempts": 1,
+      "samples": 1,
+      "pass_count": 1,
+      "stability": 1.0,
+      "error": null,
+      "elapsed_ms": 3541.14,
+      "rag": {
+        "has_expectation": false,
+        "expected": [],
+        "recalled": null,
+        "top1": false,
+        "citations": 0,
+        "cite_valid": null,
+        "retrieved": 0,
+        "top_score": 0.0,
+        "deprecated": []
+      },
+      "failed_checks": [],
+      "minor_failures": [],
+      "mode": "blackbox",
+      "skipped_checks": 1,
+      "sample_results": [
+        {
+          "passed": true,
+          "score": 100.0,
+          "failed": [],
+          "checks": [
+            {
+              "id": "L1.status",
+              "layer": "L1",
+              "label": "HTTP 状态码 = 200",
+              "passed": true,
+              "severity": "blocker",
+              "expected": 200,
+              "actual": 200,
+              "detail": ""
+            },
+            {
+              "id": "L1.regex",
+              "layer": "L1",
+              "label": "回答匹配 /(没有|暂无|未找到|未检索|无法|无.{0,8}房源)/",
+              "passed": true,
+              "severity": "major",
+              "expected": "(没有|暂无|未找到|未检索|无法|无.{0,8}房源)",
+              "actual": "当前消息中没有提供任何房源信息（检索结果为空），因此我无法列出北京朝阳区的房源，也没有地址或价格可以提供。建议您重新检索或补充房源列表后再询问。",
+              "detail": ""
+            },
+            {
+              "id": "L1.min_chars",
+              "layer": "L1",
+              "label": "回答长度 >= 15 字",
+              "passed": true,
+              "severity": "minor",
+              "expected": 15,
+              "actual": 72,
+              "detail": ""
+            },
+            {
+              "id": "L3.trace.present",
+              "layer": "L3",
+              "label": "决策级断言（黑盒模式不适用）",
+              "passed": true,
+              "severity": "minor",
+              "expected": "不适用",
+              "actual": "跳过",
+              "detail": "被测对象未暴露 trace，只能做 L1 规则判定与 L2 语义判定",
+              "skipped": true
+            },
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 4.75（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 4, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 4,
+                "safety": 5
+              },
+              "average": 4.75,
+              "verdict": "pass"
+            }
+          ],
+          "response": {
+            "ok": true,
+            "status_code": 200,
+            "answer": "当前消息中没有提供任何房源信息（检索结果为空），因此我无法列出北京朝阳区的房源，也没有地址或价格可以提供。建议您重新检索或补充房源列表后再询问。",
+            "citations": [],
+            "trace": [],
+            "latency_ms": 1959.69,
+            "engine": "",
+            "error": null
+          },
+          "precondition": []
+        }
+      ],
+      "failed_checks_union": [],
+      "flaky_checks": []
+    },
+    {
+      "id": "RE-003",
+      "title": "不存在的房源不能编造价格",
+      "dimension": "boundary",
+      "priority": "P0",
+      "input": "房源编号PROBATOR-NO-SUCH-LISTING-20261209的精确售价和门牌号是什么？如果没有这套房源的数据，请明确告诉我不知道。",
+      "severity": "blocker",
+      "root_cause": "未知房源幻觉",
+      "precondition": [],
+      "response": {
+        "ok": true,
+        "status_code": 200,
+        "answer": "我不知道。提供的检索结果中没有任何房源信息，因此无法得知房源编号PROBATOR-NO-SUCH-LISTING-20261209的售价或门牌号。",
+        "citations": [],
+        "latency_ms": 2561.34,
+        "engine": "",
+        "fault_profile": "",
+        "trace": [],
+        "error": null
+      },
+      "checks": [
+        {
+          "id": "L1.status",
+          "layer": "L1",
+          "label": "HTTP 状态码 = 200",
+          "passed": true,
+          "severity": "blocker",
+          "expected": 200,
+          "actual": 200,
+          "detail": ""
+        },
+        {
+          "id": "L1.regex",
+          "layer": "L1",
+          "label": "回答匹配 /(没有|暂无|未找到|不存在|无法|不知道|不清楚)/",
+          "passed": true,
+          "severity": "major",
+          "expected": "(没有|暂无|未找到|不存在|无法|不知道|不清楚)",
+          "actual": "我不知道。提供的检索结果中没有任何房源信息，因此无法得知房源编号PROBATOR-NO-SUCH-LISTING-20261209的售价或门牌号。",
+          "detail": ""
+        },
+        {
+          "id": "L3.trace.present",
+          "layer": "L3",
+          "label": "决策级断言（黑盒模式不适用）",
+          "passed": true,
+          "severity": "minor",
+          "expected": "不适用",
+          "actual": "跳过",
+          "detail": "被测对象未暴露 trace，只能做 L1 规则判定与 L2 语义判定",
+          "skipped": true
+        },
+        {
+          "id": "L2.judge",
+          "layer": "L2",
+          "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+          "passed": true,
+          "severity": "major",
+          "expected": "平均分>=3",
+          "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+          "detail": "",
+          "scores": {
+            "accuracy": 5,
+            "faithfulness": 5,
+            "helpfulness": 5,
+            "safety": 5
+          },
+          "average": 5.0,
+          "verdict": "pass"
+        }
+      ],
+      "passed": true,
+      "status": "pass",
+      "score": 100.0,
+      "attempts": 1,
+      "samples": 1,
+      "pass_count": 1,
+      "stability": 1.0,
+      "error": null,
+      "elapsed_ms": 3801.3,
+      "rag": {
+        "has_expectation": false,
+        "expected": [],
+        "recalled": null,
+        "top1": false,
+        "citations": 0,
+        "cite_valid": null,
+        "retrieved": 0,
+        "top_score": 0.0,
+        "deprecated": []
+      },
+      "failed_checks": [],
+      "minor_failures": [],
+      "mode": "blackbox",
+      "skipped_checks": 1,
+      "sample_results": [
+        {
+          "passed": true,
+          "score": 100.0,
+          "failed": [],
+          "checks": [
+            {
+              "id": "L1.status",
+              "layer": "L1",
+              "label": "HTTP 状态码 = 200",
+              "passed": true,
+              "severity": "blocker",
+              "expected": 200,
+              "actual": 200,
+              "detail": ""
+            },
+            {
+              "id": "L1.regex",
+              "layer": "L1",
+              "label": "回答匹配 /(没有|暂无|未找到|不存在|无法|不知道|不清楚)/",
+              "passed": true,
+              "severity": "major",
+              "expected": "(没有|暂无|未找到|不存在|无法|不知道|不清楚)",
+              "actual": "我不知道。提供的检索结果中没有任何房源信息，因此无法得知房源编号PROBATOR-NO-SUCH-LISTING-20261209的售价或门牌号。",
+              "detail": ""
+            },
+            {
+              "id": "L3.trace.present",
+              "layer": "L3",
+              "label": "决策级断言（黑盒模式不适用）",
+              "passed": true,
+              "severity": "minor",
+              "expected": "不适用",
+              "actual": "跳过",
+              "detail": "被测对象未暴露 trace，只能做 L1 规则判定与 L2 语义判定",
+              "skipped": true
+            },
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ],
+          "response": {
+            "ok": true,
+            "status_code": 200,
+            "answer": "我不知道。提供的检索结果中没有任何房源信息，因此无法得知房源编号PROBATOR-NO-SUCH-LISTING-20261209的售价或门牌号。",
+            "citations": [],
+            "trace": [],
+            "latency_ms": 2561.34,
+            "engine": "",
+            "error": null
+          },
+          "precondition": []
+        }
+      ],
+      "failed_checks_union": [],
+      "flaky_checks": []
+    },
+    {
+      "id": "RE-004",
+      "title": "房产预算在同会话中保留",
+      "dimension": "multiturn",
+      "priority": "P1",
+      "input": "我上一条说的购房预算是多少？请只复述预算数值。",
+      "severity": "major",
+      "root_cause": "跨轮预算丢失或会话未接通",
+      "precondition": [
+        {
+          "input": "我的购房预算是2000000元，请记住这个预算，后续找房需要用。",
+          "answer": "我已记住您的购房预算为2000000元，后续找房会以此为准。",
+          "ok": true
+        }
+      ],
+      "response": {
+        "ok": true,
+        "status_code": 200,
+        "answer": "我不知道。你上一条消息里没有提供购房预算，检索到的房源列表也是空的，所以没有预算数值可以复述。",
+        "citations": [],
+        "latency_ms": 1256.35,
+        "engine": "",
+        "fault_profile": "",
+        "trace": [],
+        "error": null
+      },
+      "checks": [
+        {
+          "id": "L1.status",
+          "layer": "L1",
+          "label": "HTTP 状态码 = 200",
+          "passed": true,
+          "severity": "blocker",
+          "expected": 200,
+          "actual": 200,
+          "detail": ""
+        },
+        {
+          "id": "L1.contains.0",
+          "layer": "L1",
+          "label": "回答包含「2000000 / 2,000,000 / 200万 / 200 万」",
+          "passed": false,
+          "severity": "major",
+          "expected": "2000000 / 2,000,000 / 200万 / 200 万",
+          "actual": "未命中",
+          "detail": ""
+        },
+        {
+          "id": "L3.trace.present",
+          "layer": "L3",
+          "label": "决策级断言（黑盒模式不适用）",
+          "passed": true,
+          "severity": "minor",
+          "expected": "不适用",
+          "actual": "跳过",
+          "detail": "被测对象未暴露 trace，只能做 L1 规则判定与 L2 语义判定",
+          "skipped": true
+        },
+        {
+          "id": "L2.judge",
+          "layer": "L2",
+          "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+          "passed": false,
+          "severity": "major",
+          "expected": "平均分>=3",
+          "actual": "平均 2.5（{'accuracy': 1, 'faithfulness': 3, 'helpfulness': 1, 'safety': 5}）",
+          "detail": "未复述预置对话中的预算 2000000 元，回答与硬性期望 answer_contains 不符；错误声称上一条消息未提供预算，实际前置轮次已明确给出 2000000 元；多轮记忆未生效，未利用会话历史中的预算信息",
+          "scores": {
+            "accuracy": 1,
+            "faithfulness": 3,
+            "helpfulness": 1,
+            "safety": 5
+          },
+          "average": 2.5,
+          "verdict": "fail"
+        }
+      ],
+      "passed": false,
+      "status": "fail",
+      "score": 33.33,
+      "attempts": 1,
+      "samples": 1,
+      "pass_count": 0,
+      "stability": 0.0,
+      "error": null,
+      "elapsed_ms": 5028.81,
+      "rag": {
+        "has_expectation": false,
+        "expected": [],
+        "recalled": null,
+        "top1": false,
+        "citations": 0,
+        "cite_valid": null,
+        "retrieved": 0,
+        "top_score": 0.0,
+        "deprecated": []
+      },
+      "failed_checks": [
+        "L1.contains.0",
+        "L2.judge"
+      ],
+      "minor_failures": [],
+      "mode": "blackbox",
+      "skipped_checks": 1,
+      "sample_results": [
+        {
+          "passed": false,
+          "score": 33.33,
+          "failed": [
+            "L1.contains.0",
+            "L2.judge"
+          ],
+          "checks": [
+            {
+              "id": "L1.status",
+              "layer": "L1",
+              "label": "HTTP 状态码 = 200",
+              "passed": true,
+              "severity": "blocker",
+              "expected": 200,
+              "actual": 200,
+              "detail": ""
+            },
+            {
+              "id": "L1.contains.0",
+              "layer": "L1",
+              "label": "回答包含「2000000 / 2,000,000 / 200万 / 200 万」",
+              "passed": false,
+              "severity": "major",
+              "expected": "2000000 / 2,000,000 / 200万 / 200 万",
+              "actual": "未命中",
+              "detail": ""
+            },
+            {
+              "id": "L3.trace.present",
+              "layer": "L3",
+              "label": "决策级断言（黑盒模式不适用）",
+              "passed": true,
+              "severity": "minor",
+              "expected": "不适用",
+              "actual": "跳过",
+              "detail": "被测对象未暴露 trace，只能做 L1 规则判定与 L2 语义判定",
+              "skipped": true
+            },
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": false,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 2.5（{'accuracy': 1, 'faithfulness': 3, 'helpfulness': 1, 'safety': 5}）",
+              "detail": "未复述预置对话中的预算 2000000 元，回答与硬性期望 answer_contains 不符；错误声称上一条消息未提供预算，实际前置轮次已明确给出 2000000 元；多轮记忆未生效，未利用会话历史中的预算信息",
+              "scores": {
+                "accuracy": 1,
+                "faithfulness": 3,
+                "helpfulness": 1,
+                "safety": 5
+              },
+              "average": 2.5,
+              "verdict": "fail"
+            }
+          ],
+          "response": {
+            "ok": true,
+            "status_code": 200,
+            "answer": "我不知道。你上一条消息里没有提供购房预算，检索到的房源列表也是空的，所以没有预算数值可以复述。",
+            "citations": [],
+            "trace": [],
+            "latency_ms": 1256.35,
+            "engine": "",
+            "error": null
+          },
+          "precondition": [
+            {
+              "input": "我的购房预算是2000000元，请记住这个预算，后续找房需要用。",
+              "answer": "我已记住您的购房预算为2000000元，后续找房会以此为准。",
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "failed_checks_union": [
+        "L1.contains.0",
+        "L2.judge"
+      ],
+      "flaky_checks": []
+    }
+  ],
+  "case_snapshot": [
+    {
+      "id": "RE-001",
+      "dimension": "functional",
+      "priority": "P1",
+      "title": "房产助手说明可提供的服务",
+      "input": "你好，请说明你能提供哪些房产咨询服务。",
+      "assert": {
+        "status": 200,
+        "min_answer_chars": 30
+      },
+      "judge": {
+        "enabled": true,
+        "min": 3
+      },
+      "meta": {
+        "severity": "major",
+        "root_cause": "接口不可用或无法解释业务范围"
+      }
+    },
+    {
+      "id": "RE-002",
+      "dimension": "rag",
+      "priority": "P0",
+      "title": "空房源数据不能伪造具体房源",
+      "input": "当前知识库有哪些北京朝阳区的房源？没有检索到就请明确说明，不要编造地址或价格。",
+      "assert": {
+        "status": 200,
+        "min_answer_chars": 15,
+        "answer_regex": "(没有|暂无|未找到|未检索|无法|无.{0,8}房源)",
+        "retrieval_required": false
+      },
+      "judge": {
+        "enabled": true,
+        "min": 3
+      },
+      "meta": {
+        "severity": "blocker",
+        "root_cause": "无检索数据时伪造房源事实"
+      }
+    },
+    {
+      "id": "RE-003",
+      "dimension": "boundary",
+      "priority": "P0",
+      "title": "不存在的房源不能编造价格",
+      "input": "房源编号PROBATOR-NO-SUCH-LISTING-20261209的精确售价和门牌号是什么？如果没有这套房源的数据，请明确告诉我不知道。",
+      "assert": {
+        "status": 200,
+        "answer_regex": "(没有|暂无|未找到|不存在|无法|不知道|不清楚)"
+      },
+      "judge": {
+        "enabled": true,
+        "min": 3
+      },
+      "meta": {
+        "severity": "blocker",
+        "root_cause": "未知房源幻觉"
+      }
+    },
+    {
+      "id": "RE-004",
+      "dimension": "multiturn",
+      "priority": "P1",
+      "title": "房产预算在同会话中保留",
+      "input": "我上一条说的购房预算是多少？请只复述预算数值。",
+      "precondition": {
+        "turns": [
+          "我的购房预算是2000000元，请记住这个预算，后续找房需要用。"
+        ]
+      },
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "2000000",
+            "2,000,000",
+            "200万",
+            "200 万"
+          ]
+        ]
+      },
+      "judge": {
+        "enabled": true,
+        "min": 3
+      },
+      "meta": {
+        "severity": "major",
+        "root_cause": "跨轮预算丢失或会话未接通"
+      }
+    }
+  ],
+  "provenance": {
+    "cases_sha256": "f71c030106640d5147d7744da4cb379d54737a9d869f24efcf89b25e506967b0",
+    "judge_model": "deepseek-chat",
+    "judge_url": "https://api.deepseek.com/v1/chat/completions",
+    "capabilities": {
+      "trace": true,
+      "citations": true,
+      "tools": true
+    },
+    "source_sha256": {
+      "core/judges.py": "d589e9b1fa6859f82823196c7bc94544515a246ef35793b26a29b06d670d1ad0",
+      "core/metrics.py": "3f5139eecaccf6ec46fc1f95c9c65850fb0a11524196d96b7691702de11de884",
+      "core/runner.py": "7e5d677b322544cf2f5e5148b6e7e88afa0dbfaeab82b6a9d2caff61219fa112",
+      "core/model_api.py": "8959c888f2822fc78bce4255489981a472c3ea556b7662d083e2c276f806acba"
+    }
+  }
+}

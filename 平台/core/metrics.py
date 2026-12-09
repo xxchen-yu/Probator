@@ -129,7 +129,7 @@ def aggregate(results):
         weighted *= 0.9  # 短板惩罚：任何一个关键维度崩了，总分不能虚高
 
 
-    return {
+    summary = {
         "total": total,
         "passed": passed,
         "failed": total - passed,
@@ -167,6 +167,48 @@ def aggregate(results):
         "weakest_dimension": weakest["label"] if weakest else None,
         "defects": defects,
     }
+    all_checks = [c for record in results
+                  for sample in (record.get("sample_results") or [record])
+                  for c in sample.get("checks") or []]
+    l2 = [c for c in all_checks if c.get("layer") == "L2"]
+    summary["evaluation"] = {
+        "l2_completed": sum(not c.get("skipped") for c in l2),
+        "l2_skipped": sum(bool(c.get("skipped")) for c in l2),
+        "critical_skipped": sum(bool(c.get("skipped")) and (
+            c.get("layer") == "L2" or str(c.get("id", "")).startswith(
+                ("L3.trace.", "L1.tools", "L1.cite"))) for c in all_checks),
+    }
+    summary["release"] = release_decision(summary)
+    return summary
+
+
+def release_decision(summary):
+    """Separate a numerical score from the evidence required for release."""
+    severity = summary.get("severity") or {}
+    reasons = []
+    if severity.get("blocker"):
+        reasons.append("存在阻断级缺陷")
+    if severity.get("major"):
+        reasons.append("存在严重缺陷")
+    if summary.get("failed") or (summary.get("total", 0) - summary.get("passed", 0)) > 0:
+        reasons.append("存在未通过用例")
+    if summary.get("flaky"):
+        reasons.append("存在不稳定用例")
+    if reasons:
+        return {"status": "blocked", "label": "不建议发布", "reasons": reasons}
+    evaluation = summary.get("evaluation") or {}
+    if not summary.get("total") or not summary.get("checks_total"):
+        reasons.append("缺少有效测试证据")
+    if not evaluation.get("l2_completed"):
+        reasons.append("语义判定未验证")
+    if evaluation.get("critical_skipped"):
+        reasons.append("关键判定已跳过")
+    if summary.get("stopped_early"):
+        reasons.append("用例集未执行完整")
+    if reasons:
+        return {"status": "incomplete", "label": "评测证据不足", "reasons": reasons}
+    return {"status": "candidate", "label": "本轮已覆盖用例通过",
+            "reasons": ["结论仅限当前用例集、配置和被测版本"]}
 
 
 def _pct_or_dash(value):
@@ -175,7 +217,7 @@ def _pct_or_dash(value):
 
 def to_markdown(run):
     summary = run.get("summary") or {}
-    grade = "A · 可发布" if (summary.get("score") or 0) >= 90 else \
+    grade = "A · 高分" if (summary.get("score") or 0) >= 90 else \
         ("B · 良好" if (summary.get("score") or 0) >= 75 else
          ("C · 待改进" if (summary.get("score") or 0) >= 60 else "D · 高风险"))
     weakest = min([b for b in summary.get("by_dimension") or [] if b.get("total")],
@@ -201,10 +243,11 @@ def to_markdown(run):
             severity.get("blocker", 0), severity.get("major", 0), severity.get("minor", 0)),
         "| RAG 检索 | 召回 %s · 引用有效 %s |" % (
             _pct_or_dash(rag.get("recall_rate")), _pct_or_dash(rag.get("cite_valid_rate"))),
-        "| 结论 | %s |" % (
-            "可作为发布基线" if (summary.get("score") or 0) >= 90 and not summary.get("flaky")
-            else ("存在阻断级缺陷，不建议发布" if (severity.get("blocker") or 0)
-                  else "存在失败用例，修复后复测")),
+        "| 结论 | %s：%s |" % (release_decision(summary)["label"],
+                                    "；".join(release_decision(summary)["reasons"])),
+        "| 语义判定 | 完成 %s，跳过 %s |" % (
+            (summary.get("evaluation") or {}).get("l2_completed", 0),
+            (summary.get("evaluation") or {}).get("l2_skipped", 0)),
         "",
         "### 最需要优先处理的三个缺陷",
         "",
@@ -321,6 +364,8 @@ def capabilities(results):
         for record in results:
             touched = False
             for check in record.get("checks") or []:
+                if check.get("skipped"):
+                    continue
                 cid = str(check.get("id") or "")
                 if not any(cid.startswith(p) for p in prefixes):
                     continue

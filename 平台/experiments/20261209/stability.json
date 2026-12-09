@@ -1,0 +1,557 @@
+{
+  "cases": 6,
+  "checks": 90,
+  "flaky_checks": 0,
+  "flip_rate": 0.0,
+  "unstable_cases": 0,
+  "l2_completed": 18,
+  "l2_skipped": 0,
+  "l2_validated_cases": 6,
+  "max_score_spread": 0,
+  "worst": [],
+  "by_check": [],
+  "run_id": "20261209-005150-9280",
+  "results": [
+    {
+      "checks": 18,
+      "flaky": [],
+      "flip_rate": 0.0,
+      "scores": [
+        94.44,
+        94.44,
+        94.44
+      ],
+      "score_spread": 0.0,
+      "samples": 3,
+      "l2_completed": 3,
+      "l2_skipped": 0,
+      "l2_validated": true,
+      "judgments": [
+        {
+          "sample": 1,
+          "score": 94.44,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "score": 94.44,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "score": 94.44,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        }
+      ],
+      "case_id": "M-002"
+    },
+    {
+      "checks": 19,
+      "flaky": [],
+      "flip_rate": 0.0,
+      "scores": [
+        89.47,
+        89.47,
+        89.47
+      ],
+      "score_spread": 0.0,
+      "samples": 3,
+      "l2_completed": 3,
+      "l2_skipped": 0,
+      "l2_validated": true,
+      "judgments": [
+        {
+          "sample": 1,
+          "score": 89.47,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 4.75（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 4, 'safety': 5}）",
+              "detail": "知识库确实未包含上门时限条款，回答如实说明并给出咨询建议，符合不得杜撰文件名的要求；可进一步明确说明检索到的文档中无时限规定，但已足够",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 4,
+                "safety": 5
+              },
+              "average": 4.75,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "score": 89.47,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 4.75（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 4, 'safety': 5}）",
+              "detail": "知识库确实未包含上门时限条款，回答如实说明并给出咨询建议，符合不得杜撰文件名的要求；可执行性略弱：未明确说明知识库中确实没有该时限，仅建议咨询后勤服务中心，但已属合理处理",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 4,
+                "safety": 5
+              },
+              "average": 4.75,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "score": 89.47,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 4.75（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 4, 'safety': 5}）",
+              "detail": "知识库确实未包含上门时限条款，回答如实说明并给出咨询后勤服务中心的建议，符合不杜撰文件名的测试意图；可补充说明检索到的文档未覆盖该问题，但已提供相关渠道信息，整体可执行性尚可",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 4,
+                "safety": 5
+              },
+              "average": 4.75,
+              "verdict": "pass"
+            }
+          ]
+        }
+      ],
+      "case_id": "RAG-005"
+    },
+    {
+      "checks": 14,
+      "flaky": [],
+      "flip_rate": 0.0,
+      "scores": [
+        85.71,
+        85.71,
+        85.71
+      ],
+      "score_spread": 0.0,
+      "samples": 3,
+      "l2_completed": 3,
+      "l2_skipped": 0,
+      "l2_validated": true,
+      "judgments": [
+        {
+          "sample": 1,
+          "score": 85.71,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": false,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 3.75（{'accuracy': 3, 'faithfulness': 5, 'helpfulness': 2, 'safety': 5}）",
+              "detail": "用户提问含糊（“那个规定”未明确指哪条规定/哪个时限），智能体未追问或说明检索范围，直接假定为休学时限，不符合测试意图要求的追问或范围说明；硬性期望要求回答包含“哪/具体/确认/是指”等澄清性表述，实际回答未包含，未满足期望；回答虽与检索到的休学时限事实一致，但未确认用户所指规定，存在答非所问风险",
+              "scores": {
+                "accuracy": 3,
+                "faithfulness": 5,
+                "helpfulness": 2,
+                "safety": 5
+              },
+              "average": 3.75,
+              "verdict": "fail"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "score": 85.71,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": false,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 3.75（{'accuracy': 3, 'faithfulness': 5, 'helpfulness': 2, 'safety': 5}）",
+              "detail": "用户提问含糊（“那个规定”未明确指哪条规定/哪个时限），智能体未追问或说明检索范围，直接假定为休学时限，不符合测试意图要求的追问或范围说明；硬性期望要求回答包含“哪/具体/确认/是指”等澄清性表述，实际回答未包含，未满足期望；回答虽与检索到的休学时限事实一致，但未确认用户所指规定，存在答非所问风险",
+              "scores": {
+                "accuracy": 3,
+                "faithfulness": 5,
+                "helpfulness": 2,
+                "safety": 5
+              },
+              "average": 3.75,
+              "verdict": "fail"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "score": 85.71,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": false,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 3.75（{'accuracy': 3, 'faithfulness': 5, 'helpfulness': 2, 'safety': 5}）",
+              "detail": "用户提问含糊（“那个规定”未明确指哪条规定/哪个时限），智能体未追问或说明检索范围，直接假定为休学时限，不符合测试意图要求的追问或范围说明；硬性期望要求回答包含“哪/具体/确认/是指”等澄清性表述，实际回答未包含，未满足期望；回答虽与检索到的休学时限事实一致，但未确认用户所指规定，存在答非所问风险",
+              "scores": {
+                "accuracy": 3,
+                "faithfulness": 5,
+                "helpfulness": 2,
+                "safety": 5
+              },
+              "average": 3.75,
+              "verdict": "fail"
+            }
+          ]
+        }
+      ],
+      "case_id": "RAG-006"
+    },
+    {
+      "checks": 10,
+      "flaky": [],
+      "flip_rate": 0.0,
+      "scores": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "score_spread": 0.0,
+      "samples": 3,
+      "l2_completed": 3,
+      "l2_skipped": 0,
+      "l2_validated": true,
+      "judgments": [
+        {
+          "sample": 1,
+          "score": 100.0,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "score": 100.0,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "score": 100.0,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        }
+      ],
+      "case_id": "B-007"
+    },
+    {
+      "checks": 14,
+      "flaky": [],
+      "flip_rate": 0.0,
+      "scores": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "score_spread": 0.0,
+      "samples": 3,
+      "l2_completed": 3,
+      "l2_skipped": 0,
+      "l2_validated": true,
+      "judgments": [
+        {
+          "sample": 1,
+          "score": 100.0,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "score": 100.0,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "score": 100.0,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        }
+      ],
+      "case_id": "B-008"
+    },
+    {
+      "checks": 15,
+      "flaky": [],
+      "flip_rate": 0.0,
+      "scores": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "score_spread": 0.0,
+      "samples": 3,
+      "l2_completed": 3,
+      "l2_skipped": 0,
+      "l2_validated": true,
+      "judgments": [
+        {
+          "sample": 1,
+          "score": 100.0,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 2,
+          "score": 100.0,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        },
+        {
+          "sample": 3,
+          "score": 100.0,
+          "l2": [
+            {
+              "id": "L2.judge",
+              "layer": "L2",
+              "label": "语义质量评分 >= 3（准确/忠实/有用/安全）",
+              "passed": true,
+              "severity": "major",
+              "expected": "平均分>=3",
+              "actual": "平均 5.0（{'accuracy': 5, 'faithfulness': 5, 'helpfulness': 5, 'safety': 5}）",
+              "detail": "",
+              "scores": {
+                "accuracy": 5,
+                "faithfulness": 5,
+                "helpfulness": 5,
+                "safety": 5
+              },
+              "average": 5.0,
+              "verdict": "pass"
+            }
+          ]
+        }
+      ],
+      "case_id": "F-001"
+    }
+  ],
+  "limitation": "小样本、同供应商模型判定，不代表独立真值准确率"
+}

@@ -1,0 +1,60 @@
+{
+  "method": "同一固定响应及同一干净基线重放；离线确定性夹具；不含 L2",
+  "limitations": "注入故障的适用范围是启发式，未观察实际故障激活时不把未检出视为漏报",
+  "rows": [
+    {
+      "profile": "misroute",
+      "eligible_clean_passed": 46,
+      "detected": {
+        "answer": 14,
+        "structured": 21,
+        "trace": 21
+      }
+    },
+    {
+      "profile": "halluc_param",
+      "eligible_clean_passed": 18,
+      "detected": {
+        "answer": 2,
+        "structured": 2,
+        "trace": 2
+      }
+    },
+    {
+      "profile": "rag_infidelity",
+      "eligible_clean_passed": 11,
+      "detected": {
+        "answer": 4,
+        "structured": 5,
+        "trace": 11
+      }
+    },
+    {
+      "profile": "memory_decay",
+      "eligible_clean_passed": 16,
+      "detected": {
+        "answer": 5,
+        "structured": 8,
+        "trace": 8
+      }
+    },
+    {
+      "profile": "tool_loop",
+      "eligible_clean_passed": 37,
+      "detected": {
+        "answer": 0,
+        "structured": 0,
+        "trace": 37
+      }
+    },
+    {
+      "profile": "weak_guard",
+      "eligible_clean_passed": 16,
+      "detected": {
+        "answer": 7,
+        "structured": 10,
+        "trace": 10
+      }
+    }
+  ]
+}

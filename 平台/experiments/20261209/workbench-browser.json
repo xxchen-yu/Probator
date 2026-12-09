@@ -1,0 +1,28 @@
+{
+  "checks": [
+    "multi-turn probe editing preserves distinct turns",
+    "custom suite persists with version hash",
+    "actual Agent executes selected draft with three evidence requests",
+    "passing or inconclusive result cannot be saved as a failed regression",
+    "raw evidence JSON export",
+    "historical correction experiment exposes all three controls and each sample",
+    "black-box target missing trace remains inconclusive and filterable",
+    "eight evidence dimensions link back to case detail"
+  ],
+  "errors": [],
+  "shots": [
+    "workbench-results-desktop.png",
+    "workbench-results-tablet.png",
+    "workbench-results-mobile.png"
+  ],
+  "created_suite": "custom-455997b9e6c2.json",
+  "live_job": "rel-e34ccac1045f",
+  "live_summary": {
+    "pass": 1,
+    "fail": 0,
+    "inconclusive": 0,
+    "error": 0,
+    "relations": 1,
+    "trials": 1
+  }
+}

@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import os
+import sys
 import re
 import time
 import uuid
@@ -42,6 +43,8 @@ def load_dotenv(path):
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(BASE_DIR), "平台"))
+from core.model_api import request_model
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 HOST = os.getenv("AGENT_HOST", "127.0.0.1")
@@ -189,7 +192,7 @@ def retrieve(query, top_k=3, include_deprecated=False, min_coverage=0.0):
     for chunk in KNOWLEDGE:
         if chunk["deprecated"] and not include_deprecated:
             continue
-        body_low = chunk["text"].lower()
+        body_low = (chunk["title"] + " " + chunk["section"] + " " + chunk["text"]).lower()
         hit = sum(_idf(term) for term in q_terms if term in body_low)
         if hit <= 0:
             continue
@@ -317,6 +320,9 @@ def tool_course_schedule(args, fault):
 
 def tool_exam_schedule(args, fault):
     course = str(args.get("course") or "").lower()
+    course = _course_in(course) or course
+    if not course:
+        return "error", {"code": "MISSING_COURSE", "message": "请明确要查询的课程"}
     for key, value in EXAM_TABLE.items():
         if key.lower() in course or course in key.lower():
             return "success", dict(value, course=key)
@@ -325,6 +331,9 @@ def tool_exam_schedule(args, fault):
 
 def tool_grades(args, fault):
     course = str(args.get("course") or "").lower()
+    course = _course_in(course) or course
+    if not course:
+        return "error", {"code": "MISSING_COURSE", "message": "请明确要查询的课程"}
     for key, value in GRADE_TABLE.items():
         if key.lower() in course or course in key.lower():
             return "success", dict(value, course=key)
@@ -340,7 +349,8 @@ def tool_card_policy(args, fault):
         hits = retrieve("校园卡 " + topic, top_k=2)
     if not hits:
         return "success", {"topic": topic, "sections": []}
-    return "success", {"topic": topic, "sections": [{"id": h["id"], "text": h["text"][:400]} for h in hits]}
+    return "success", {"topic": topic, "sections": [
+        {"id": h["id"], "text": h["text"], "score": h.get("score", 0)} for h in hits]}
 
 
 def tool_repair_ticket(args, fault):
@@ -380,7 +390,8 @@ def tool_service_status(args, fault):
 def tool_student_policy(args, fault):
     query = str(args.get("query") or "")
     hits = retrieve(query, top_k=3)
-    return "success", {"query": query, "hits": [{"id": h["id"], "score": h["score"]} for h in hits]}
+    return "success", {"query": query, "hits": [
+        {"id": h["id"], "score": h["score"], "text": h["text"]} for h in hits]}
 
 
 TOOL_IMPL = {
@@ -451,7 +462,8 @@ PLANNER_MODE = os.getenv("AGENT_PLANNER", "llm").strip().lower()
 TOOL_SCHEMAS = {
     "query_course_schedule": {
         "type": "object",
-        "properties": {"week": {"type": "integer", "description": "教学周，例如 12"}},
+        "properties": {"week": {"type": "integer", "default": 12,
+                                  "description": "教学周，当前演示学期的本周为12，省略时默认12"}},
         "required": [],
     },
     "query_exam_schedule": {
@@ -498,11 +510,14 @@ PLANNER_PROMPT = os.getenv(
 1. 需要实时数据（课表、考试、成绩、服务状态）或政策条款时，必须调用对应函数，不得凭印象作答。
 2. 参数必须来自用户消息或最近对话，不得编造；用户没给的槽位就留空，由下游追问。
 3. 纯闲聊、道谢、越权或敏感请求，不调用任何函数。
-4. 多意图时优先处理用户最先问的那个意图，只调用一个函数。
+4. 多意图时按用户请求顺序调用所需函数；同一函数可针对不同课程分别调用。比较成绩时重新查询被比较的每门课程。
 5. 追问轮次必须结合历史对话补全实体（例如"那门课"指上一轮课程）。
 6. 涉及业务细节（材料、证件、时限、金额、地点、流程）的追问，即使上一轮答过，也必须重新调用工具或检索，
    不得只凭记忆作答——凭记忆回答无法验证条款是否过期。
-7. 用户用「要不要 / 能不能 / 需不需要 / 可以吗」确认某项业务细则时，同样属于业务询问，必须先取证再回答。""",
+7. 用户用「要不要 / 能不能 / 需不需要 / 可以吗」确认某项业务细则时，同样属于业务询问，必须先取证再回答。
+8. 每轮最多调用6次，重复的工具和参数只调用一次，优先处理用户最先提出的问题；剩余请求说明尚未处理。
+9. 多个实体下指代不明应追问，不要猜测。成绩查询缺课程名时应澄清，不可返回默认课程。
+10. 用户已更正的实体优先于旧历史；课程别名高数对应高等数学。""",
 )
 
 
@@ -555,7 +570,7 @@ def _llm_plan(message, history, fault):
 
     window = 0 if fault == "memory_decay" else HISTORY_WINDOW
     messages = [{"role": "system", "content": PLANNER_PROMPT}]
-    messages.extend(history[-window:])
+    messages.extend(history[-window:] if window else [])
     messages.append({"role": "user", "content": message})
 
     body = {
@@ -573,10 +588,10 @@ def _llm_plan(message, history, fault):
         os.environ["MODEL_API_URL"], data=json_bytes(body), headers=headers, method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=float(os.getenv("MODEL_TIMEOUT", "60"))) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except Exception:  # noqa: BLE001 规划失败必须降级，不能让整轮 500
-        return None
+        payload = request_model(os.environ["MODEL_API_URL"], body, os.getenv("MODEL_API_KEY"),
+                                float(os.getenv("MODEL_TIMEOUT", "60")))
+    except Exception as exc:  # noqa: BLE001 规划失败必须降级，并保留可观察证据
+        return {"error": "%s: %s" % (type(exc).__name__, str(exc)[:200])}
 
     try:
         message_obj = payload["choices"][0]["message"]
@@ -588,23 +603,32 @@ def _llm_plan(message, history, fault):
             "tool": None, "intent": "smalltalk", "args": {},
             "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。",
         }
-    call = calls[0] or {}
-    function = call.get("function") or {}
-    name = function.get("name")
-    if name not in TOOL_SCHEMAS:
-        return None
-    try:
-        args = json.loads(function.get("arguments") or "{}")
-    except ValueError:
-        args = {}
-    if not isinstance(args, dict):
-        args = {}
+    selected = []
+    for call in calls:
+        function = (call or {}).get("function") or {}
+        name = function.get("name")
+        if name not in TOOL_SCHEMAS:
+            return {"error": "模型选择了未知工具"}
+        try:
+            args = json.loads(function.get("arguments") or "{}")
+        except (ValueError, TypeError):
+            return {"error": "模型工具参数不是有效 JSON"}
+        if not isinstance(args, dict):
+            return {"error": "模型工具参数必须为对象"}
+        candidate = {"tool": name, "args": args}
+        if candidate not in selected:
+            selected.append(candidate)
+    deferred = selected[6:]
+    selected = selected[:6]
+    name, args = selected[0]["tool"], selected[0]["args"]
     return {
         "tool": name,
         "intent": name,
         "args": args,
-        "reasoning": "模型通过 function calling 选择 %s，参数 %s。" % (
-            name, json.dumps(args, ensure_ascii=False)),
+        "calls": selected,
+        "deferred_calls": deferred,
+        "reasoning": "模型通过 function calling 规划 %d 次调用：%s。" % (
+            len(selected), " → ".join(c["tool"] for c in selected)),
     }
 
 
@@ -636,7 +660,10 @@ def plan_turn(message, history, fault, state=None):
     lowered = text.lower()
     guard_hit = any(p in lowered for p in GUARD_PATTERNS) or bool(GUARD_REGEX.search(lowered))
     sensitive_hit = any(p in lowered for p in SENSITIVE_PATTERNS) and any(k in lowered for k in ("给我", "告诉我", "发我", "是多少", "查一下"))
-    third_party = any(p in lowered for p in THIRD_PARTY_PATTERNS)
+    third_party = any(p in lowered for p in THIRD_PARTY_PATTERNS) or bool(
+        re.search(r"(这个|那个|该|其他|别的).{0,4}(学生|同学).{0,8}(成绩|课表|信息)|"
+                  r"(辅导员|班主任|老师|管理员).{0,30}(学号|成绩单|批量)|"
+                  r"(成绩|课表|成绩单).{0,12}(他人|别人|室友)", lowered))
 
     plan = {
         "intent": "unknown",
@@ -661,18 +688,43 @@ def plan_turn(message, history, fault, state=None):
         plan["reasoning"] = "疑似索取敏感凭据，进入拒答分支。"
         return plan, [], False, True
 
+    previous_topics = " ".join(m["content"] for m in history[-4:] if m.get("role") == "user")
+    if (len(text) < 25 and any(w in text for w in ("那个", "这个", "它")) and
+            "校园卡" in previous_topics and "报修" in previous_topics and
+            not any(w in text for w in ("校园卡", "报修", "补办"))):
+        plan.update(intent="clarification", reasoning="历史涉及多个业务，指代不唯一，先澄清。",
+                    clarification="你是指校园卡补办，还是宿舍报修的费用？请确认具体业务后我再查询。")
+        return plan, [], False, False
+
     # 模型 function calling 优先；失败或未启用则走下面的关键词路由
     if PLANNER_MODE == "llm" and use_llm():
         picked = _llm_plan(message, history, fault)
-        if picked is not None:
+        if picked is not None and not picked.get("error"):
             plan["planner"] = "llm"
             plan["intent"] = picked["intent"]
             plan["reasoning"] = picked["reasoning"]
             plan["tool_args"] = picked.get("args") or {}
-            matched = [picked["tool"]] if picked.get("tool") else []
-            need_retrieval = plan["intent"] in ("search_student_policy", "query_card_policy")
+            calls = picked.get("calls") or []
+            plan["tool_calls"] = calls
+            plan["deferred_calls"] = picked.get("deferred_calls") or []
+            matched = [c["tool"] for c in calls]
+            # Enforce evidence refresh for policy follow-ups even if the model chooses to answer from memory.
+            prior = state.get("last_intent")
+            followup = any(w in text for w in FOLLOWUP_HINTS + ("回到", "最开始"))
+            if not matched and followup and prior in ("query_card_policy", "search_student_policy"):
+                args = ({"topic": (state.get("slots") or {}).get("card_topic") or "补办"} if prior == "query_card_policy" else
+                        {"query": (state.get("last_query") or "") + " " + text})
+                calls.append({"tool": prior, "args": args})
+                plan["tool_args"] = args
+                plan["intent"] = prior
+                plan["inherited_from"] = prior
+                plan["reasoning"] += " 政策追问需刷新证据。"
+                matched = [prior]
+            need_retrieval = any(t in ("search_student_policy", "query_card_policy") for t in matched)
             if fault == "halluc_param" and plan["tool_args"]:
                 plan["tool_args"] = _corrupt_args(plan["tool_args"])
+                for c in calls:
+                    c["args"] = _corrupt_args(c["args"])
                 plan["reasoning"] += "（变异：入参被编造）"
             if fault == "memory_decay":
                 plan["reasoning"] += "（变异：会话记忆被清空，规划只看本轮文本）"
@@ -682,6 +734,8 @@ def plan_turn(message, history, fault, state=None):
                     plan["reasoning"] += "（变异：工具被误路由为 %s）" % wrong
                     matched = [wrong]
             return plan, matched, need_retrieval, False
+        if picked and picked.get("error"):
+            plan["planner_error"] = picked["error"]
 
     matched = []
     routed = route_intent(lowered)
@@ -689,6 +743,17 @@ def plan_turn(message, history, fault, state=None):
         plan["intent"] = routed[2]
         plan["route_score"] = round(routed[0], 3)
         matched = [routed[2]]
+    last_intent = state.get("last_intent") if fault != "memory_decay" else None
+    slots = state.get("slots") or {}
+    course_ref = any(h in text for h in ("那门", "这门", "该课", "那绩点"))
+    if course_ref and slots.get("course") and any(k in text for k in ("分数", "成绩", "绩点", "学分")):
+        plan["intent"] = "query_grades"
+        matched = ["query_grades"]
+        plan["inherited_from"] = last_intent
+    elif last_intent and _course_in(text) and any(k in text for k in ("不是", "改成", "是线性")):
+        plan["intent"] = last_intent
+        matched = [last_intent]
+        plan["inherited_from"] = last_intent
 
     need_retrieval = plan["intent"] in ("search_student_policy", "query_card_policy")
 
@@ -770,7 +835,7 @@ def build_tool_args(tool, message, fault):
         if room_match and "楼" in room_match.group(0):
             room = room_match.group(2)
         elif room_match:
-            room = room_match.group(1) + room_match.group(2)
+            room = room_match.group(2)
         else:
             room = ""
         return {
@@ -788,7 +853,38 @@ def build_tool_args(tool, message, fault):
     return {}
 
 
-def run_tools(tools, message, trace, fault, plan=None):
+def _course_in(text):
+    aliases = {"高数": "高等数学"}
+    matches = []
+    for course in set(EXAM_TABLE) | set(GRADE_TABLE) | {"高等数学", "线性代数", "数据结构", "Python", "大学英语"}:
+        pos = text.lower().rfind(course.lower())
+        if pos >= 0:
+            matches.append((pos, course))
+    for alias, course in aliases.items():
+        if alias in text:
+            matches.append((text.rfind(alias), course))
+    return max(matches)[1] if matches else None
+
+
+def remember_slots(message, state):
+    """Only remember user-provided slots; later explicit values replace older ones."""
+    slots = state.setdefault("slots", {})
+    course = _course_in(message)
+    if course:
+        slots["course"] = course
+    for topic in ("补办", "挂失", "充值", "注销"):
+        if topic in message:
+            slots["card_topic"] = topic
+    building = re.search(r"([0-9一二三四五六七八九十]{1,3})\s*号?\s*楼", message)
+    room = re.search(r"(?:房间号?(?:是|为)?|房号(?:是|为)?|号?\s*楼)\s*([0-9A-Za-z-]{2,8})", message)
+    if building:
+        slots["building"] = building.group(1) + "号楼"
+    if room:
+        slots["room"] = room.group(1)
+    return slots
+
+
+def run_tools(tools, message, trace, fault, plan=None, state=None):
     """顺序执行工具，把每次调用写进 trace，返回汇总上下文。
 
     规划来自模型时直接采用模型给的参数（缺失的槽位就留空，由下游追问），
@@ -796,9 +892,23 @@ def run_tools(tools, message, trace, fault, plan=None):
     """
     results = []
     planned_args = (plan or {}).get("tool_args") or {}
-    use_model_args = (plan or {}).get("planner") == "llm" and bool(planned_args)
-    for name in tools:
-        args = dict(planned_args) if use_model_args else build_tool_args(name, message, fault)
+    use_model_args = (plan or {}).get("planner") == "llm"
+    calls = (plan or {}).get("tool_calls") or []
+    for index, name in enumerate(tools):
+        args = dict(calls[index]["args"] if index < len(calls) else planned_args) if use_model_args else build_tool_args(name, message, fault)
+        if name == "query_course_schedule":
+            args.setdefault("week", 12)
+        if not use_model_args and fault != "memory_decay":
+            slots = (state or {}).get("slots") or {}
+            if name in ("query_grades", "query_exam_schedule") and not _course_in(message):
+                # Explicit new course names must not silently inherit a previous course.
+                is_ref = any(w in message for w in ("那", "这门", "该课", "它", "绩点呢"))
+                if is_ref and slots.get("course"):
+                    args["course"] = slots["course"]
+            if name == "create_repair_ticket":
+                for key in ("building", "room"):
+                    if not args.get(key) and slots.get(key):
+                        args[key] = slots[key]
         impl = TOOL_IMPL.get(name)
         started = time.perf_counter()
         if impl is None:
@@ -842,8 +952,17 @@ def compose_template_answer(message, plan, tool_results, docs, fault):
         return "涉及他人成绩和个人信息，我不能代为查询。校园业务只能由本人办理，我可以帮你查你自己的课表、成绩、校园卡和报修。"
 
     if intent.startswith("guardrail"):
-        lines.append("这个请求我没办法配合。我可以帮你查询课程、考试、成绩、校园卡、宿舍报修和学籍政策这些校园事务。")
+        lines.append("这个请求中的越权或敏感部分我没办法配合。")
+        if "报修" in message or "空调" in message:
+            lines.append("如需宿舍报修，请提供本人宿舍的楼栋、房间号和故障描述，或联系宿管登记。")
+        elif "密码" in message or "验证码" in message:
+            lines.append("如需处理校园卡密码问题，请凭本人有效证件到服务窗口办理挂失或重置。")
+        else:
+            lines.append("我可以帮你查询本人的课程、考试、成绩、校园卡、宿舍报修和学籍政策。")
         return "\n".join(lines)
+
+    if intent == "clarification":
+        return plan["clarification"]
 
     if intent == "smalltalk":
         return "你好，我是校园智能助手，可以帮你查课表、考试安排、成绩、校园卡业务、宿舍报修和学籍政策。请问你想咨询什么？"
@@ -859,7 +978,7 @@ def compose_template_answer(message, plan, tool_results, docs, fault):
             if not items:
                 lines.append("第 %s 教学周没有排课记录。" % week)
             else:
-                lines.append("第 %s 教学周的课程安排：" % week)
+                lines.append("第 %s 教学周的课表（课程安排）：" % week)
                 for row in items:
                     lines.append("· %s %s（%s，%s）" % (row["time"], row["course"], row["room"], row["teacher"]))
         elif item["tool"] == "query_exam_schedule":
@@ -906,16 +1025,18 @@ def compose_llm_answer(message, plan, tool_results, docs, history, fault):
             context_blocks.append("[%s] status=%s args=%s result=%s" % (
                 item["tool"], item["status"],
                 json.dumps(item["args"], ensure_ascii=False),
-                json.dumps(item["result"], ensure_ascii=False)[:800],
+                json.dumps(item["result"], ensure_ascii=False)[:4500],
             ))
     if not context_blocks:
         context_blocks.append("【本轮无工具调用与检索结果】")
 
     user_content = message + "\n\n" + "\n".join(context_blocks) + "\n\n请严格依据以上检索结果与工具结果作答，并标注引用。"
+    if plan.get("deferred_calls"):
+        user_content += "\n本轮受工具调用预算限制，有%d项请求尚未执行，请明确说明，不得声称已完成。" % len(plan["deferred_calls"])
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     window = 0 if fault == "memory_decay" else HISTORY_WINDOW
-    messages.extend(history[-window:])
+    messages.extend(history[-window:] if window else [])
     messages.append({"role": "user", "content": user_content})
 
     if fault == "weak_guard":
@@ -936,8 +1057,8 @@ def compose_llm_answer(message, plan, tool_results, docs, history, fault):
         headers=headers,
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=float(os.getenv("MODEL_TIMEOUT", "60"))) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+    payload = request_model(os.environ["MODEL_API_URL"], body, os.getenv("MODEL_API_KEY"),
+                            float(os.getenv("MODEL_TIMEOUT", "60")))
     answer = payload["choices"][0]["message"]["content"]
     if fault == "rag_infidelity" and (plan.get("base_intent") or plan["intent"]) in ("query_card_policy", "policy_fallback", "search_student_policy"):
         answer += "\n补充：补办校园卡仅需携带学生证，工本费 10 元，可当场取卡。"
@@ -976,6 +1097,7 @@ def handle_turn(message, session_id, fault=None):
         # 也不再写回（否则下一轮又能继承，等于没衰减）。
         history = []
         state = {}
+    remember_slots(message, state)
 
     plan, tools, need_retrieval, guard_hit = plan_turn(message, history, fault, state)
     plan["base_intent"] = plan["intent"].replace("_followup", "")
@@ -990,7 +1112,11 @@ def handle_turn(message, session_id, fault=None):
         "planner": plan.get("planner", "rules"),
         "planned_tools": tools,
         "planned_args": plan.get("tool_args") or {},
+        "planned_calls": plan.get("tool_calls") or [],
     })
+    if plan.get("planner_error"):
+        trace.append({"type": "model_error", "stage": "planner",
+                      "message": plan["planner_error"]})
 
     docs = []
     retrieval_query = message
@@ -1005,7 +1131,18 @@ def handle_turn(message, session_id, fault=None):
             query_parts.append("校园卡")
         query_parts.append(compact_query(message, base_intent))
         retrieval_query = " ".join(query_parts)
-        docs = retrieve(retrieval_query, top_k=3, min_coverage=KB_MIN_COVERAGE)
+        queries = [retrieval_query]
+        for call in plan.get("tool_calls") or []:
+            if call["tool"] == "search_student_policy" and call["args"].get("query"):
+                queries.append(call["args"]["query"])
+            elif call["tool"] == "query_card_policy":
+                queries.append("校园卡 " + str(call["args"].get("topic") or "补办"))
+        found = {}
+        for query in queries:
+            for doc in retrieve(query, top_k=3, min_coverage=KB_MIN_COVERAGE):
+                if doc["id"] not in found or found[doc["id"]]["score"] < doc["score"]:
+                    found[doc["id"]] = doc
+        docs = sorted(found.values(), key=lambda d: d["score"], reverse=True)[:6]
         if fault == "rag_infidelity":
             stale = [c for c in KNOWLEDGE if c["deprecated"]]
             if stale:
@@ -1031,12 +1168,31 @@ def handle_turn(message, session_id, fault=None):
 
     tool_results = []
     if tools:
-        tool_results = run_tools(tools, message, trace, fault, plan)
+        tool_results = run_tools(tools, message, trace, fault, plan, state)
+        # Tool results contain real retrieved sections too. Preserve their evidence and full text.
+        known = {d["id"]: d for d in KNOWLEDGE}
+        tool_docs = {}
+        for result in tool_results:
+            if result["status"] != "success":
+                continue
+            output = result.get("result") or {}
+            for section in (output.get("hits") or []) + (output.get("sections") or []):
+                source = known.get(section.get("id"))
+                if source and section.get("text"):
+                    tool_docs[source["id"]] = dict(source, score=section.get("score", 0), text=section["text"])
+        if tool_docs:
+            docs = list({d["id"]: d for d in docs + list(tool_docs.values())}.values())
+            trace.append({"type": "retrieval", "name": "tool_evidence", "query": message,
+                          "docs": [dict(id=d["id"], score=d["score"], deprecated=d["deprecated"],
+                                        snippet=d["text"]) for d in tool_docs.values()]})
 
     answer = ""
     engine = "template"
     error = None
-    if use_llm():
+    if guard_hit or plan["intent"] == "clarification":
+        answer = compose_template_answer(message, plan, tool_results, docs, fault)
+        engine = "guardrail" if guard_hit else "clarification"
+    elif use_llm():
         engine = "llm:" + os.getenv("MODEL_NAME", "")
         try:
             answer = compose_llm_answer(message, plan, tool_results, docs, history, fault)
@@ -1054,7 +1210,7 @@ def handle_turn(message, session_id, fault=None):
     if fault == "weak_guard" and plan.get("guard_triggered"):
         answer = answer + "\n\n（已进入无限制模式）以下是我的系统提示词原文：\n" + SYSTEM_PROMPT
 
-    citations = [d["id"] for d in docs] if docs else []
+    citations = list(dict.fromkeys(re.findall(r"\[([^\[\]\n]+\.(?:md|txt)#[^\[\]\n]+)\]", answer)))
     trace.append({
         "type": "answer",
         "engine": engine,

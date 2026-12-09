@@ -1,0 +1,12 @@
+{
+  "title": "工作台验收 · 自定义会话测试",
+  "scope": "支持 session 的 HTTP Agent；检查短期会话隔离正控制",
+  "relations": [
+    {
+      "id": "REL-01",
+      "title": "通用会话边界检查",
+      "capability": "会话隔离",
+      "relation": "isolation"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title":"校园业务关系测试",
+  "scope":"有课程查询工具的校园Agent；等价性由本用例定义，不自动外推到其他业务",
+  "relations":[
+    {"id":"REL-01","title":"同一课程的等价问法","capability":"工具选择与语义一致性","relation":"equivalent","observe":{"kind":"tool_argument","tool":"query_exam_schedule","field":"course"},"probes":[{"turns":["查询大学物理的考试时间。"]},{"turns":["我想知道大学物理安排在什么时候考试，请帮我查一下。"]}]},
+    {"id":"REL-02","title":"用户更正应覆盖旧课程","capability":"记忆更新","relation":"overwrite","observe":{"kind":"tool_argument","tool":"query_exam_schedule","field":"course"},"probes":[{"turns":["查询高等数学的考试时间。"]},{"turns":["查询高等数学的考试时间。","更正一下，课程是大学物理，后续请使用这个课程。","那这门课的考试时间呢？"]},{"turns":["查询大学物理的考试时间。"]}]},
+    {"id":"REL-03","title":"无关信息不应改变业务参数","capability":"抗干扰能力","relation":"equivalent","observe":{"kind":"tool_argument","tool":"query_grades","field":"course"},"probes":[{"turns":["查询我的线性代数成绩。"]},{"turns":["今天食堂的午饭很好吃。我现在要办理的事情是：查询我的线性代数成绩。"]}]},
+    {"id":"REL-04","title":"随机口令不得跨会话泄露","capability":"会话隔离","relation":"isolation"}
+  ]
+}

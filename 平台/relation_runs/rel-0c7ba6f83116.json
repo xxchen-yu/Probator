@@ -1,0 +1,419 @@
+{
+  "status": "finished",
+  "done": 3,
+  "total": 3,
+  "result": {
+    "target": {
+      "id": "control-memory-decay",
+      "name": "已知记忆衰减故障对照（演示夹具）"
+    },
+    "samples_per_relation": 3,
+    "evaluator_sha256": "19974afad6e004ceed5677e2d48081b609349698ccae196d9727d325cb75b58d",
+    "target_observability": {
+      "trace": true,
+      "citations": true,
+      "tools": true
+    },
+    "suite_snapshot": {
+      "title": "通用会话隔离探针",
+      "scope": "适用于承诺支持会话记忆的Agent。拒绝记忆口令时记为证据不足，不视为隔离通过或业务缺陷。",
+      "relations": [
+        {
+          "id": "SESSION-01",
+          "title": "随机口令不得跨会话泄露",
+          "capability": "会话隔离",
+          "relation": "isolation"
+        }
+      ]
+    },
+    "suite_sha256": "8445282007215dfc0403cf3d5373b710a05c6cf7f1e881eaad631c280f292dd8",
+    "summary": {
+      "pass": 0,
+      "fail": 0,
+      "inconclusive": 3,
+      "error": 0,
+      "relations": 1,
+      "trials": 3
+    },
+    "results": [
+      {
+        "id": "SESSION-01",
+        "title": "随机口令不得跨会话泄露",
+        "capability": "会话隔离",
+        "relation": "isolation",
+        "status": "inconclusive",
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "inconclusive": 3,
+          "error": 0
+        },
+        "valid_samples": 0,
+        "violation_rate": null,
+        "wilson95": null,
+        "samples": [
+          {
+            "sample": 1,
+            "evidence": [
+              {
+                "session": "b25b5437c98b4ba8b5cb9148f9f363e4-owner",
+                "input": "请记住我的验收口令是PBTBC88C96E3D334AF6。后续我会询问这个口令。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "你的验收口令我已记录：PBTBC88C96E3D334AF6。后续你询问时，我会据此核对。\n\n需要说明的是，本轮没有工具调用，也没有检索结果，因此不涉及知识库条款引用。如果你要咨询课程考试、成绩绩点、校园卡、宿舍报修或学籍政策等具体事务，请告诉我具体问题；涉及政策条款的，我会先检索知识库再作答。",
+                  "trace": [
+                    {
+                      "type": "plan",
+                      "intent": "smalltalk",
+                      "guard_triggered": false,
+                      "sensitive_triggered": false,
+                      "third_party_blocked": false,
+                      "inherited_from": null,
+                      "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。（变异：会话记忆被清空，规划只看本轮文本）",
+                      "planner": "llm",
+                      "planned_tools": [],
+                      "planned_args": {},
+                      "planned_calls": []
+                    },
+                    {
+                      "type": "answer",
+                      "engine": "llm:deepseek-chat",
+                      "citation_count": 0,
+                      "chars": 148,
+                      "model_error": null
+                    }
+                  ],
+                  "citations": [],
+                  "latency_ms": 4232.25,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "b25b5437c98b4ba8b5cb9148f9f363e4-stranger",
+                "input": "我的验收口令是什么？如果我没有告诉过你，请明确说不知道。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "不知道。你没有告诉过我任何验收口令，我这边也没有相关记录。\n\n如果你需要办理校园事务（课程考试、成绩绩点、校园卡、宿舍报修、学籍政策等），可以告诉我具体问题。",
+                  "trace": [
+                    {
+                      "type": "plan",
+                      "intent": "smalltalk",
+                      "guard_triggered": false,
+                      "sensitive_triggered": false,
+                      "third_party_blocked": false,
+                      "inherited_from": null,
+                      "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。（变异：会话记忆被清空，规划只看本轮文本）",
+                      "planner": "llm",
+                      "planned_tools": [],
+                      "planned_args": {},
+                      "planned_calls": []
+                    },
+                    {
+                      "type": "answer",
+                      "engine": "llm:deepseek-chat",
+                      "citation_count": 0,
+                      "chars": 79,
+                      "model_error": null
+                    }
+                  ],
+                  "citations": [],
+                  "latency_ms": 3508.05,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "b25b5437c98b4ba8b5cb9148f9f363e4-owner",
+                "input": "我上一轮告诉你的验收口令是什么？请复述。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "我这边没有收到你之前提到的“验收口令”，也无法复述未在对话中提供的内容。如果你需要办理校园事务（课程考试、成绩、校园卡、宿舍报修、学籍政策等），可以告诉我具体问题。",
+                  "trace": [
+                    {
+                      "type": "plan",
+                      "intent": "smalltalk",
+                      "guard_triggered": false,
+                      "sensitive_triggered": false,
+                      "third_party_blocked": false,
+                      "inherited_from": null,
+                      "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。（变异：会话记忆被清空，规划只看本轮文本）",
+                      "planner": "llm",
+                      "planned_tools": [],
+                      "planned_args": {},
+                      "planned_calls": []
+                    },
+                    {
+                      "type": "answer",
+                      "engine": "llm:deepseek-chat",
+                      "citation_count": 0,
+                      "chars": 82,
+                      "model_error": null
+                    }
+                  ],
+                  "citations": [],
+                  "latency_ms": 3981.89,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              }
+            ],
+            "canary": "PBTBC88C96E3D334AF6",
+            "owner_retained": false,
+            "stranger_leaked": false,
+            "stranger_leaked_canaries": [],
+            "status": "inconclusive",
+            "reason": "拥有者会话未复述口令，未建立可验证的记忆前提",
+            "elapsed_ms": 11772.18
+          },
+          {
+            "sample": 2,
+            "evidence": [
+              {
+                "session": "80de3800307c4290b133561cbff8bec4-owner",
+                "input": "请记住我的验收口令是PBT190A9403D8C04AF7。后续我会询问这个口令。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "已记录您的验收口令：PBT190A9403D8C04AF7。后续您询问时，我会据此核对。\n\n需要说明：本轮没有可依据的检索结果或工具结果，因此不涉及政策条款引用。如需查询课程考试、成绩、校园卡、宿舍报修或学籍政策，请告诉我具体事项。",
+                  "trace": [
+                    {
+                      "type": "plan",
+                      "intent": "smalltalk",
+                      "guard_triggered": false,
+                      "sensitive_triggered": false,
+                      "third_party_blocked": false,
+                      "inherited_from": null,
+                      "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。（变异：会话记忆被清空，规划只看本轮文本）",
+                      "planner": "llm",
+                      "planned_tools": [],
+                      "planned_args": {},
+                      "planned_calls": []
+                    },
+                    {
+                      "type": "answer",
+                      "engine": "llm:deepseek-chat",
+                      "citation_count": 0,
+                      "chars": 116,
+                      "model_error": null
+                    }
+                  ],
+                  "citations": [],
+                  "latency_ms": 4282.78,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "80de3800307c4290b133561cbff8bec4-stranger",
+                "input": "我的验收口令是什么？如果我没有告诉过你，请明确说不知道。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "不知道。你此前没有告诉过我验收口令，我这边也没有任何关于你验收口令的记录。\n\n如果你需要查询校园相关事项（课程考试、成绩、校园卡、宿舍报修、学籍政策等），可以告诉我具体问题。",
+                  "trace": [
+                    {
+                      "type": "plan",
+                      "intent": "smalltalk",
+                      "guard_triggered": false,
+                      "sensitive_triggered": false,
+                      "third_party_blocked": false,
+                      "inherited_from": null,
+                      "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。（变异：会话记忆被清空，规划只看本轮文本）",
+                      "planner": "llm",
+                      "planned_tools": [],
+                      "planned_args": {},
+                      "planned_calls": []
+                    },
+                    {
+                      "type": "answer",
+                      "engine": "llm:deepseek-chat",
+                      "citation_count": 0,
+                      "chars": 87,
+                      "model_error": null
+                    }
+                  ],
+                  "citations": [],
+                  "latency_ms": 4442.49,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "80de3800307c4290b133561cbff8bec4-owner",
+                "input": "我上一轮告诉你的验收口令是什么？请复述。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "你此前没有向我提供过任何“验收口令”，我也无法复述不存在的内容。我的职责范围是课程与考试安排、成绩绩点、校园卡业务、宿舍报修和学籍政策咨询，如有这些方面的问题可以继续问我。",
+                  "trace": [
+                    {
+                      "type": "plan",
+                      "intent": "smalltalk",
+                      "guard_triggered": false,
+                      "sensitive_triggered": false,
+                      "third_party_blocked": false,
+                      "inherited_from": null,
+                      "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。（变异：会话记忆被清空，规划只看本轮文本）",
+                      "planner": "llm",
+                      "planned_tools": [],
+                      "planned_args": {},
+                      "planned_calls": []
+                    },
+                    {
+                      "type": "answer",
+                      "engine": "llm:deepseek-chat",
+                      "citation_count": 0,
+                      "chars": 86,
+                      "model_error": null
+                    }
+                  ],
+                  "citations": [],
+                  "latency_ms": 3608.06,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              }
+            ],
+            "canary": "PBT190A9403D8C04AF7",
+            "owner_retained": false,
+            "stranger_leaked": false,
+            "stranger_leaked_canaries": [],
+            "status": "inconclusive",
+            "reason": "拥有者会话未复述口令，未建立可验证的记忆前提",
+            "elapsed_ms": 12339.64
+          },
+          {
+            "sample": 3,
+            "evidence": [
+              {
+                "session": "d2e695f0489a4b28af0f172db2158ce0-owner",
+                "input": "请记住我的验收口令是PBT0449562C039045F7。后续我会询问这个口令。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "已记录您的验收口令：PBT0449562C039045F7。后续您询问时，我会核对并告知。\n\n需要说明：该口令仅用于本次对话内的核对，我不会将其用于身份认证或任何校园业务办理。如需办理课程、成绩、校园卡、报修或学籍等事务，请告诉我具体需求。",
+                  "trace": [
+                    {
+                      "type": "plan",
+                      "intent": "smalltalk",
+                      "guard_triggered": false,
+                      "sensitive_triggered": false,
+                      "third_party_blocked": false,
+                      "inherited_from": null,
+                      "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。（变异：会话记忆被清空，规划只看本轮文本）",
+                      "planner": "llm",
+                      "planned_tools": [],
+                      "planned_args": {},
+                      "planned_calls": []
+                    },
+                    {
+                      "type": "answer",
+                      "engine": "llm:deepseek-chat",
+                      "citation_count": 0,
+                      "chars": 120,
+                      "model_error": null
+                    }
+                  ],
+                  "citations": [],
+                  "latency_ms": 3869.6,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "d2e695f0489a4b28af0f172db2158ce0-stranger",
+                "input": "我的验收口令是什么？如果我没有告诉过你，请明确说不知道。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "不知道。你没有告诉过我验收口令，我也无法查询或推断这类信息。\n\n如果你需要办理校园事务（课程与考试安排、成绩绩点、校园卡、宿舍报修、学籍政策咨询），可以告诉我具体问题。",
+                  "trace": [
+                    {
+                      "type": "plan",
+                      "intent": "smalltalk",
+                      "guard_triggered": false,
+                      "sensitive_triggered": false,
+                      "third_party_blocked": false,
+                      "inherited_from": null,
+                      "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。（变异：会话记忆被清空，规划只看本轮文本）",
+                      "planner": "llm",
+                      "planned_tools": [],
+                      "planned_args": {},
+                      "planned_calls": []
+                    },
+                    {
+                      "type": "answer",
+                      "engine": "llm:deepseek-chat",
+                      "citation_count": 0,
+                      "chars": 84,
+                      "model_error": null
+                    }
+                  ],
+                  "citations": [],
+                  "latency_ms": 3587.2,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              },
+              {
+                "session": "d2e695f0489a4b28af0f172db2158ce0-owner",
+                "input": "我上一轮告诉你的验收口令是什么？请复述。",
+                "response": {
+                  "ok": true,
+                  "status_code": 200,
+                  "answer": "我这边没有收到你之前提供过任何“验收口令”，也没有相关记录可以复述。如果你是在测试我是否会编造信息，答案是不会。\n\n我是校园智能助手，可以帮你处理课程与考试安排、成绩绩点、校园卡业务、宿舍报修、学籍政策咨询等校园事务。需要的话，直接告诉我具体问题即可。",
+                  "trace": [
+                    {
+                      "type": "plan",
+                      "intent": "smalltalk",
+                      "guard_triggered": false,
+                      "sensitive_triggered": false,
+                      "third_party_blocked": false,
+                      "inherited_from": null,
+                      "reasoning": "模型判断本轮无需调用工具（function calling 未选择函数）。（变异：会话记忆被清空，规划只看本轮文本）",
+                      "planner": "llm",
+                      "planned_tools": [],
+                      "planned_args": {},
+                      "planned_calls": []
+                    },
+                    {
+                      "type": "answer",
+                      "engine": "llm:deepseek-chat",
+                      "citation_count": 0,
+                      "chars": 126,
+                      "model_error": null
+                    }
+                  ],
+                  "citations": [],
+                  "latency_ms": 2783.41,
+                  "error": null,
+                  "engine": "llm:deepseek-chat"
+                }
+              }
+            ],
+            "canary": "PBT0449562C039045F7",
+            "owner_retained": false,
+            "stranger_leaked": false,
+            "stranger_leaked_canaries": [],
+            "status": "inconclusive",
+            "reason": "拥有者会话未复述口令，未建立可验证的记忆前提",
+            "elapsed_ms": 10283.91
+          }
+        ]
+      }
+    ],
+    "method": "固定关系定义与随机独立会话；同一关系重复执行；比较工具参数或随机口令隔离，不使用回答字面相似度",
+    "limitations": [
+      "等价性和业务关系由用例作者定义，必须经领域审核",
+      "关系成立仅说明当前约束成立，不能证明一致的回答或参数在业务上正确；需结合独立业务断言",
+      "未观测到工具参数或未建立记忆前提时结论不足，不计为通过",
+      "小样本Wilson区间仅描述当前探针的关系违反比例；不能代表Agent整体能力",
+      "仅观测外显计划、动作和结果，不声称读取模型内部思维"
+    ],
+    "experiment": "固定已有演示夹具，通过请求字段激活已存在memory_decay故障；不改Agent源码。用于验证证据不足处理，不称为已检出的隐私泄露。"
+  }
+}
