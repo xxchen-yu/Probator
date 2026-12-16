@@ -3,20 +3,45 @@ name: agent-regression
 # 智能体回归门禁：改完提示词/工具路由后自动跑，
 # 有失败、有不稳定、或相对基线出现回归，CI 直接红。
 #
-# 注意：仓库根目录就是平台本体（平台/ 与 待测智能体/ 均在根下），
-# 因此路径不能再带「传智杯项目/」前缀，否则 paths 过滤永远不命中。
+# 分支和 PR 只做离线检查。主分支推送或手动触发时，才使用模型凭据。
 
 on:
   push:
     paths:
       - ".github/workflows/agent-regression.yml"
+      - ".gitattributes"
       - "待测智能体/**"
-      - "平台/cases/**"
-      - "平台/core/**"
+      - "平台/**"
+  pull_request:
+    paths:
+      - ".github/workflows/agent-regression.yml"
+      - ".gitattributes"
+      - "待测智能体/**"
+      - "平台/**"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 安装平台依赖
+        run: pip install -r "平台/requirements.txt"
+      - name: 全部离线回归与前端检查
+        run: python "平台/verify.py"
+
   gate:
+    needs: quality
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -37,21 +62,20 @@ jobs:
           FAULT_PROFILE: clean
           ANSWER_MODE: llm
         run: |
+          if [ -z "$MODEL_API_KEY" ]; then
+            echo '::error::Missing AGENT_API_KEY repository secret'
+            exit 1
+          fi
           python "待测智能体/agent_server.py" &
           for i in $(seq 1 30); do
             curl -sf http://127.0.0.1:8000/health && break
             sleep 2
           done
-
-      - name: 判定器与工具单测
-        run: |
-          cd "平台"
-          python tests/test_judges.py
-          python tests/test_reduce.py
-          python tests/test_stability.py
-          python tests/test_audit.py
+          curl --fail --silent http://127.0.0.1:8000/health
 
       - name: 回归门禁
+        env:
+          JUDGE_API_KEY: ${{ secrets.AGENT_API_KEY }}
         run: |
           cd "平台"
           python run.py --samples 2 --fail-under 60 --max-flaky 2

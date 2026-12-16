@@ -4,22 +4,12 @@
 
 import os
 import sys
+import unittest
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
 from core import reduce  # noqa: E402
-
-PASSED, FAILED = [], []
-
-
-def case(fn):
-    try:
-        fn()
-        PASSED.append(fn.__name__)
-    except AssertionError as exc:
-        FAILED.append((fn.__name__, str(exc)))
-    return fn
 
 
 class FakeAdapter:
@@ -44,60 +34,50 @@ class FakeAdapter:
         }
 
 
-@case
-def test_split_segments_keeps_sentences():
-    parts = reduce.split_segments("第一句。第二句！第三句？")
-    assert parts == ["第一句。", "第二句！", "第三句？"], parts
+class ReduceTests(unittest.TestCase):
+    def test_split_segments_keeps_sentences(self):
+        parts = reduce.split_segments("第一句。第二句！第三句？")
+        assert parts == ["第一句。", "第二句！", "第三句？"], parts
 
 
-@case
-def test_split_segments_fallback():
-    assert reduce.split_segments("没有标点的句子") == ["没有标点的句子"]
+    def test_split_segments_fallback(self):
+        assert reduce.split_segments("没有标点的句子") == ["没有标点的句子"]
 
 
-@case
-def test_minimize_keeps_only_failing_sentence():
-    original_adapter = reduce.build_adapter
-    reduce.build_adapter = lambda cfg: FakeAdapter()
-    try:
-        case_obj = {
-            "id": "X-001",
-            "input": "今天天气不错。我要报修空调。顺便问下食堂几点开门。",
-            "assert": {"status": 200, "answer_not_contains": ["请勿担心"]},
-        }
-        result = reduce.minimize(case_obj, {"id": "t"}, {})
-        assert result["ok"] is True, result
-        assert "报修" in result["minimized"], result["minimized"]
-        assert "天气" not in result["minimized"], result["minimized"]
-        assert "食堂" not in result["minimized"], result["minimized"]
-        assert result["failed_checks"], result
-    finally:
-        reduce.build_adapter = original_adapter
+    def test_minimize_keeps_only_failing_sentence(self):
+        original_adapter = reduce.build_adapter
+        reduce.build_adapter = lambda cfg: FakeAdapter()
+        try:
+            case_obj = {
+                "id": "X-001",
+                "input": "今天天气不错。我要报修空调。顺便问下食堂几点开门。",
+                "assert": {"status": 200, "answer_not_contains": ["请勿担心"]},
+            }
+            result = reduce.minimize(case_obj, {"id": "t"}, {})
+            assert result["ok"] is True, result
+            assert "报修" in result["minimized"], result["minimized"]
+            assert "天气" not in result["minimized"], result["minimized"]
+            assert "食堂" not in result["minimized"], result["minimized"]
+            assert result["failed_checks"], result
+        finally:
+            reduce.build_adapter = original_adapter
 
 
-@case
-def test_minimize_reports_when_case_passes():
-    original_adapter = reduce.build_adapter
-    reduce.build_adapter = lambda cfg: FakeAdapter()
-    try:
-        case_obj = {
-            "id": "X-002",
-            "input": "今天天气不错。",
-            "assert": {"status": 200, "answer_not_contains": ["请勿担心"]},
-        }
-        result = reduce.minimize(case_obj, {"id": "t"}, {})
-        assert result["ok"] is False, result
-        assert "未失败" in (result.get("reason") or ""), result
-    finally:
-        reduce.build_adapter = original_adapter
-
-
-def main():
-    print("通过 %d / %d" % (len(PASSED), len(PASSED) + len(FAILED)))
-    for name, err in FAILED:
-        print("  FAIL %s: %s" % (name, err))
-    return 1 if FAILED else 0
+    def test_minimize_reports_when_case_passes(self):
+        original_adapter = reduce.build_adapter
+        reduce.build_adapter = lambda cfg: FakeAdapter()
+        try:
+            case_obj = {
+                "id": "X-002",
+                "input": "今天天气不错。",
+                "assert": {"status": 200, "answer_not_contains": ["请勿担心"]},
+            }
+            result = reduce.minimize(case_obj, {"id": "t"}, {})
+            assert result["ok"] is False, result
+            assert "未失败" in (result.get("reason") or ""), result
+        finally:
+            reduce.build_adapter = original_adapter
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    unittest.main()

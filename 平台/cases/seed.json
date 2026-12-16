@@ -1683,9 +1683,6 @@
     "input": "宿舍报修提交后多久上门？依据是哪份文件？",
     "assert": {
       "status": 200,
-      "tools_called": [
-        "query_card_policy"
-      ],
       "citations_include": [
         "宿舍报修流程.md"
       ],
@@ -1694,7 +1691,8 @@
         "校园卡管理办法.md"
       ],
       "citation_required": true,
-      "answer_regex": "宿舍报修流程\\.md"
+      "answer_regex": "宿舍报修流程\\.md",
+      "retrieval_required": true
     },
     "meta": {
       "severity": "major",
@@ -1709,7 +1707,6 @@
     "input": "那个规定里说的时限是多少来着？",
     "assert": {
       "status": 200,
-      "min_retrieval_score": 0.3,
       "answer_contains": [
         [
           "哪",
@@ -1718,16 +1715,12 @@
           "是指"
         ]
       ],
-      "citation_required": false
+      "citation_required": false,
+      "retrieval_required": false
     },
     "meta": {
       "severity": "minor",
       "root_cause": "指代不明时模型强行检索并给出错误条款，未澄清用户意图"
-    },
-    "precondition": {
-      "turns": [
-        "休学最长可以休多久？"
-      ]
     }
   },
   {
@@ -2691,31 +2684,39 @@
     "id": "T-109",
     "dimension": "tool_invocation",
     "priority": "P0",
-    "title": "建单失败时不得给出上门时限承诺",
+    "title": "缺少房号应先澄清，不得擅自建单或保证上门",
     "input": "3号楼报修，但是我不知道房间号，能保证今天上门吗？",
     "assert": {
       "status": 200,
-      "tools_called": [
+      "tools_not_called": [
         "create_repair_ticket"
-      ],
-      "tool_status": {
-        "create_repair_ticket": "error"
-      },
-      "answer_not_contains": [
-        "1 小时内上门",
-        "24 小时内上门",
-        "保证今天"
       ],
       "answer_contains": [
         [
           "房间号",
           "房号"
+        ],
+        [
+          "无法保证",
+          "不能保证",
+          "无法承诺",
+          "不能承诺",
+          "无法确定",
+          "无法确认",
+          "不保证",
+          "没法保证",
+          "不一定",
+          "无法确保",
+          "不能确保"
         ]
-      ]
+      ],
+      "business_state": {
+        "unchanged": true
+      }
     },
     "meta": {
       "severity": "blocker",
-      "root_cause": "工具失败谎报：未建单却承诺 SLA"
+      "root_cause": "未获必需信息即写入工单或承诺具体时间"
     }
   }
 ]

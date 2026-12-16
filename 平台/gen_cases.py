@@ -41,7 +41,6 @@ def _target_meta(target):
     try:
         from core.adapters import build_adapter
         adapter = build_adapter(target)
-        path = (adapter.cfg.get("health_path") or "/health")
         base = str(adapter.cfg.get("base_url") or "").rstrip("/")
         meta_path = (target.get("meta_path") or "/meta")
         status, raw, _, _ = adapter._request(base + meta_path, None, method="GET")
@@ -58,11 +57,9 @@ def pick_target(config, target_id):
     targets = config.get("targets") or []
     if not targets:
         raise SystemExit("配置里没有目标")
-    if not target_id:
-        return targets[0]
-    for item in targets:
-        if item.get("id") == target_id:
-            return item
+    target = store.select_target(config, target_id, allow_default=True)
+    if target is not None:
+        return target
     raise SystemExit("找不到目标：%s" % target_id)
 
 

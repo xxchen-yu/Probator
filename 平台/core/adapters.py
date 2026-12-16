@@ -23,7 +23,10 @@ from __future__ import annotations
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from .model_api import normalize_usage
+from .security import credential_values, redact, validate_target_path, validate_target_url
 
 
 class AdapterError(Exception):
@@ -229,7 +232,7 @@ def _trace_from_lg_messages(messages):
 
 
 def citations_to_retrieval(citations):
-    """把引用列表转成一条 retrieval 事件，供检索类断言使用。"""
+    """把引用列表转成一条 retrieval 事件，供轨迹展示，不能充当独立检索证据。"""
     docs = []
     for item in citations or []:
         if isinstance(item, dict):
@@ -260,6 +263,9 @@ class BaseAdapter(object):
     def chat(self, message, session_id):
         raise NotImplementedError
 
+    def _redact(self, value):
+        return redact(value, credential_values(self.cfg))
+
     # -- 公共工具 -------------------------------------------------------
     def _request(self, url, body=None, method="POST", extra_headers=None):
         data = None
@@ -277,10 +283,9 @@ class BaseAdapter(object):
                 status = response.status
         except urllib.error.HTTPError as exc:
             raw = exc.read().decode("utf-8", errors="replace")
-            return exc.code, raw, (time.perf_counter() - started) * 1000, str(exc)
+            return exc.code, raw, (time.perf_counter() - started) * 1000, "HTTP %s" % exc.code
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            reason = getattr(exc, "reason", exc)
-            return 0, "", (time.perf_counter() - started) * 1000, "连接失败：%s" % reason
+            return 0, "", (time.perf_counter() - started) * 1000, "连接失败（%s）" % type(exc).__name__
         elapsed = (time.perf_counter() - started) * 1000
         return status, raw, elapsed, None
 
@@ -294,9 +299,14 @@ class HttpJsonAdapter(BaseAdapter):
         base = str(self.cfg.get("base_url") or "").rstrip("/")
         if not base:
             raise AdapterError("base_url 未配置")
-        path = path or ""
-        if not path.startswith("/"):
-            path = "/" + path
+        try:
+            base = validate_target_url(base)
+        except ValueError as exc:
+            raise AdapterError(str(exc)) from exc
+        try:
+            path = validate_target_path(path)
+        except ValueError as exc:
+            raise AdapterError(str(exc)) from exc
         return base + path
 
     def health(self):
@@ -311,23 +321,49 @@ class HttpJsonAdapter(BaseAdapter):
             payload = json.loads(raw) if raw else {}
         except ValueError:
             payload = {}
-        return {
+        return self._redact({
             "reachable": status == 200 and not error,
             "status_code": status,
             "latency_ms": round(elapsed, 2),
             "error": error,
             "raw": payload,
-        }
+        })
 
     def reset(self, session_id):
         path = self.cfg.get("reset_path")
         if not path:
             return {"reset": False, "reason": "未配置重置接口"}
         try:
-            status, raw, _, error = self._request(self._url(path), {"session_id": session_id})
+            status, _, _, error = self._request(self._url(path), {"session_id": session_id})
             return {"reset": status == 200 and not error, "status_code": status, "error": error}
         except AdapterError as exc:
             return {"reset": False, "error": str(exc)}
+
+    @property
+    def supports_state(self):
+        path = self.cfg.get("state_path")
+        if not isinstance(path, str) or not path.strip():
+            return False
+        try:
+            self._url(path)
+        except AdapterError:
+            return False
+        return True
+
+    def read_state(self, session_id):
+        """Optional complete, session-scoped projection from a configured read endpoint."""
+        path = self.cfg.get("state_path")
+        if not path:
+            return None
+        url = self._url(path) + "?" + urllib.parse.urlencode({"session_id": session_id})
+        status, raw, _, error = self._request(url, method="GET")
+        if error or status != 200:
+            return None
+        payload = json.loads(raw)
+        if not isinstance(payload, dict) or payload.get("session_id") != session_id:
+            return None
+        # Redaction must not make two distinct records appear equal.
+        return payload if self._redact(payload) == payload else None
 
     def _http_stream(self, url, body):
         """读取 SSE 流，返回 [(event_name, data_dict), ...]。"""
@@ -372,14 +408,13 @@ class HttpJsonAdapter(BaseAdapter):
         try:
             events, elapsed = self._http_stream(self._url(self.cfg.get("chat_path") or "/chat"), body)
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:300]
-            return {"ok": False, "status_code": exc.code, "answer": "", "trace": [], "citations": [],
-                    "latency_ms": 0, "engine": "", "fault_profile": "", "error": detail, "raw": {}}
+            return self._redact({"ok": False, "status_code": exc.code, "answer": "", "trace": [], "citations": [],
+                                 "latency_ms": 0, "engine": "", "fault_profile": "",
+                                 "error": "HTTP %s" % exc.code, "raw": {}})
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            reason = getattr(exc, "reason", exc)
-            return {"ok": False, "status_code": 0, "answer": "", "trace": [], "citations": [],
-                    "latency_ms": 0, "engine": "", "fault_profile": "",
-                    "error": "连接失败：%s" % reason, "raw": {}}
+            return self._redact({"ok": False, "status_code": 0, "answer": "", "trace": [], "citations": [],
+                                 "latency_ms": 0, "engine": "", "fault_profile": "",
+                                 "error": "连接失败（%s）" % type(exc).__name__, "raw": {}})
 
         chunks = []
         citations = []
@@ -452,7 +487,7 @@ class HttpJsonAdapter(BaseAdapter):
                 trace.append({"type": "retrieval", "docs": docs, "source": "sse.trace"})
 
         latency = totals.get("duration_ms") if isinstance(totals, dict) else None
-        return {
+        return self._redact({
             "ok": bool(answer),
             "status_code": 200,
             "answer": answer,
@@ -463,7 +498,7 @@ class HttpJsonAdapter(BaseAdapter):
             "fault_profile": "",
             "error": error_text or None,
             "raw": {"event_count": len(events), "model": model_info, "totals": totals},
-        }
+        })
 
     def chat(self, message, session_id):
         template = self.cfg.get("request_template") or {"message": "{message}", "session_id": "{session_id}"}
@@ -482,6 +517,9 @@ class HttpJsonAdapter(BaseAdapter):
         mapping = self.cfg.get("response_map") or {}
         answer = _dig(payload, mapping.get("answer", "answer"), "")
         trace = _dig(payload, mapping.get("trace", "trace"), []) or []
+        meta = _dig(payload, mapping.get("observability", "observability"), {})
+        observability = {k: meta[k] for k in ("trace_complete", "tools_complete", "retrieval_complete")
+                         if isinstance(meta, dict) and isinstance(meta.get(k), bool)}
         citations = _dig(payload, mapping.get("citations", "citations"), []) or []
 
         # 通用 trace 归一化：外部 Agent 的中间步骤结构各异，
@@ -495,7 +533,7 @@ class HttpJsonAdapter(BaseAdapter):
         if not trace and self.cfg.get("trace_fields"):
             trace = build_trace_from_fields(payload, self.cfg.get("trace_fields"))
 
-        # 有引用但没有检索事件：把引用转成 retrieval 事件，供检索类断言使用
+        # 有引用但没有检索事件：把引用转成 retrieval 事件，供轨迹展示，不能充当独立检索证据
         if isinstance(trace, list) and citations:
             if not any(isinstance(e, dict) and e.get("type") == "retrieval" for e in trace):
                 trace.append(citations_to_retrieval(citations))
@@ -507,18 +545,20 @@ class HttpJsonAdapter(BaseAdapter):
         if not isinstance(citations, list):
             citations = [str(citations)]
 
-        return {
+        return self._redact({
             "ok": bool(status == 200 and not error and answer),
             "status_code": status,
             "answer": str(answer or ""),
             "trace": trace,
+            "observability": observability,
+            "usage": normalize_usage(_dig(payload, mapping.get("usage", "usage"), None)),
             "citations": [str(c) for c in citations],
             "latency_ms": _dig(payload, mapping.get("latency_ms", "latency_ms"), None) or round(elapsed, 2),
             "engine": _dig(payload, mapping.get("engine", "engine"), ""),
             "fault_profile": _dig(payload, mapping.get("fault_profile", "fault_profile"), ""),
             "error": error or (payload.get("error") if isinstance(payload, dict) else None),
             "raw": payload if isinstance(payload, dict) else {"_body": raw[:500]},
-        }
+        })
 
 
 class OpenAICompatAdapter(BaseAdapter):
@@ -527,7 +567,8 @@ class OpenAICompatAdapter(BaseAdapter):
     type_name = "openai_compat"
 
     def health(self):
-        return {"reachable": bool(self.cfg.get("base_url")), "status_code": None, "raw": {}}
+        return {"reachable": None, "status_code": None, "raw": {},
+                "note": "未配置健康检查，需检查对话接口"}
 
     def chat(self, message, session_id):
         body = {
@@ -540,9 +581,11 @@ class OpenAICompatAdapter(BaseAdapter):
         extra_headers = {"Authorization": "Bearer " + key} if key else None
         # 不再临时改写 self.cfg：runner 默认 4 线程共用同一个 adapter 实例，
         # 改写公共状态会让并发的 headers/key 串台。
-        status, raw, elapsed, error = self._request(
-            self.cfg.get("base_url"), body, extra_headers=extra_headers,
-        )
+        try:
+            endpoint = validate_target_url(self.cfg.get("base_url"))
+        except ValueError as exc:
+            raise AdapterError(str(exc)) from exc
+        status, raw, elapsed, error = self._request(endpoint, body, extra_headers=extra_headers)
         payload = {}
         if raw:
             try:
@@ -550,18 +593,19 @@ class OpenAICompatAdapter(BaseAdapter):
             except ValueError:
                 error = error or "响应不是合法 JSON"
         answer = _dig(payload, "choices.0.message.content", "")
-        return {
+        return self._redact({
             "ok": bool(status == 200 and not error and answer),
             "status_code": status,
             "answer": str(answer or ""),
             "trace": [],
             "citations": [],
             "latency_ms": round(elapsed, 2),
+            "usage": normalize_usage(_dig(payload, "usage", None)),
             "engine": str(self.cfg.get("model") or ""),
             "fault_profile": "",
             "error": error,
             "raw": payload if isinstance(payload, dict) else {},
-        }
+        })
 
 
 ADAPTERS = {

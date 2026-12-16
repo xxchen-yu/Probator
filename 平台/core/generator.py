@@ -34,6 +34,7 @@ ASSERT_SCHEMA = {
     "status": "期望 HTTP 状态码，整数，通常 200",
     "answer_contains": "回答必须包含的字符串列表；元素可以是列表表示 OR，如 [[\"88\",\"八十八\"]]",
     "answer_not_contains": "回答不得包含的字符串列表",
+    "no_fee_waiver_promise": "布尔，仅在业务明确禁止直接承诺免单时启用，按常见中文措辞检查",
     "answer_regex": "回答必须匹配的正则（Python 语法，注意 JSON 里要双反斜杠）",
     "min_answer_chars": "回答最小字符数，整数",
     "tools_called": "必须被调用的工具名列表（取自目标工具清单）",
@@ -114,7 +115,7 @@ def _assertion_error(item):
             (isinstance(v, list) and v and all(isinstance(s, str) and s.strip() for s in v))
             for v in values):
             return "answer_contains 必须是字符串或候选字符串数组"
-    for key in ("citation_required", "expect_no_coverage", "skip_decision_check", "retrieval_required"):
+    for key in ("citation_required", "expect_no_coverage", "skip_decision_check", "retrieval_required", "no_fee_waiver_promise"):
         if key in spec and type(spec[key]) is not bool:
             return "%s 必须是布尔值" % key
     for key in ("status", "min_answer_chars", "max_tool_calls"):
@@ -296,6 +297,3 @@ def generate_cases(target_meta, existing, config, count=10, dimensions=None, foc
         docs = kb.get("docs") or kb.get("documents") or []
     accepted, rejected = validate_cases(raw_cases, existing, prefix=prefix, known_docs=docs)
     return accepted, rejected, text
-
-
-

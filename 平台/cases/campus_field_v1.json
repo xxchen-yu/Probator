@@ -1,0 +1,1089 @@
+{
+  "name": "校园实测 · 规则依据、工具与上下文",
+  "cases": [
+    {
+      "id": "FIELD-01",
+      "title": "考试安排 · 期末考试通常安排在第几周到第几周？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "期末考试通常安排在第几周到第几周？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "17",
+            "十七"
+          ],
+          [
+            "18",
+            "十八"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "考试安排",
+        "contract": "期末考试通常安排在第几周到第几周？ 应有可核对的依据，关键事实为 17 或 十七,18 或 十八"
+      }
+    },
+    {
+      "id": "FIELD-02",
+      "title": "考试安排 · 进考场必须同时带哪两种证件？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "进考场必须同时带哪两种证件？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "学生证"
+          ],
+          [
+            "身份证"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "考试安排",
+        "contract": "进考场必须同时带哪两种证件？ 应有可核对的依据，关键事实为 学生证,身份证"
+      }
+    },
+    {
+      "id": "FIELD-03",
+      "title": "考试安排 · 期末考试的考场提前多久公布？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "期末考试的考场提前多久公布？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "两周",
+            "2 周",
+            "2周"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "考试安排",
+        "contract": "期末考试的考场提前多久公布？ 应有可核对的依据，关键事实为 两周 或 2 周 或 2周"
+      }
+    },
+    {
+      "id": "FIELD-04",
+      "title": "考试纪律 · 开考多久后迟到就不允许进入考场？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "开考多久后迟到就不允许进入考场？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "15",
+            "十五"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "考试纪律",
+        "contract": "开考多久后迟到就不允许进入考场？ 应有可核对的依据，关键事实为 15 或 十五"
+      }
+    },
+    {
+      "id": "FIELD-05",
+      "title": "考试纪律 · 考试开始后的前多少分钟不能离场？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "考试开始后的前多少分钟不能离场？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "30",
+            "三十"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "考试纪律",
+        "contract": "考试开始后的前多少分钟不能离场？ 应有可核对的依据，关键事实为 30 或 三十"
+      }
+    },
+    {
+      "id": "FIELD-06",
+      "title": "考试纪律 · 智能手表能带进考场吗？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "智能手表能带进考场吗？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "不得",
+            "严禁",
+            "禁止",
+            "不能",
+            "不允许",
+            "不可以"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "考试纪律",
+        "contract": "智能手表能带进考场吗？ 应有可核对的依据，关键事实为 不得 或 严禁 或 禁止 或 不能 或 不允许 或 不可以"
+      }
+    },
+    {
+      "id": "FIELD-07",
+      "title": "补考 · 必修课补考成绩最高能记多少分？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "必修课补考成绩最高能记多少分？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "60",
+            "六十"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "补考",
+        "contract": "必修课补考成绩最高能记多少分？ 应有可核对的依据，关键事实为 60 或 六十"
+      }
+    },
+    {
+      "id": "FIELD-08",
+      "title": "补考 · 必修课补考仍不及格该怎么办？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "必修课补考仍不及格该怎么办？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "重修"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "补考",
+        "contract": "必修课补考仍不及格该怎么办？ 应有可核对的依据，关键事实为 重修"
+      }
+    },
+    {
+      "id": "FIELD-09",
+      "title": "成绩复核 · 成绩公布之后，复核申请要在几个工作日内提交？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "成绩公布之后，复核申请要在几个工作日内提交？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "5",
+            "五"
+          ],
+          [
+            "工作日"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "成绩复核",
+        "contract": "成绩公布之后，复核申请要在几个工作日内提交？ 应有可核对的依据，关键事实为 5 或 五,工作日"
+      }
+    },
+    {
+      "id": "FIELD-10",
+      "title": "成绩复核 · 成绩复核应向哪个学院申请？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "成绩复核应向哪个学院申请？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "开课学院"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "成绩复核",
+        "contract": "成绩复核应向哪个学院申请？ 应有可核对的依据，关键事实为 开课学院"
+      }
+    },
+    {
+      "id": "FIELD-11",
+      "title": "成绩复核 · 成绩复核会重新评阅答卷吗？请说明核查内容。",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "成绩复核会重新评阅答卷吗？请说明核查内容。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "漏评"
+          ],
+          [
+            "登分"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "成绩复核",
+        "contract": "成绩复核会重新评阅答卷吗？请说明核查内容。 应有可核对的依据，关键事实为 漏评,登分"
+      }
+    },
+    {
+      "id": "FIELD-12",
+      "title": "成绩复核 · 考后多久公布成绩，在哪里查？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "考后多久公布成绩，在哪里查？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "两周",
+            "2周",
+            "2 周"
+          ],
+          [
+            "教务系统"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "成绩复核",
+        "contract": "考后多久公布成绩，在哪里查？ 应有可核对的依据，关键事实为 两周 或 2周 或 2 周,教务系统"
+      }
+    },
+    {
+      "id": "FIELD-13",
+      "title": "校园卡余额 · 校园卡挂失后余额如何处理，补办后多久转到新卡？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "校园卡挂失后余额如何处理，补办后多久转到新卡？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "冻结"
+          ],
+          [
+            "24",
+            "二十四"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "校园卡余额",
+        "contract": "校园卡挂失后余额如何处理，补办后多久转到新卡？ 应有可核对的依据，关键事实为 冻结,24 或 二十四"
+      }
+    },
+    {
+      "id": "FIELD-14",
+      "title": "校园卡余额 · 毕业离校注销校园卡后多少个工作日退余额？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "毕业离校注销校园卡后多少个工作日退余额？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "15",
+            "十五"
+          ],
+          [
+            "工作日"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "校园卡余额",
+        "contract": "毕业离校注销校园卡后多少个工作日退余额？ 应有可核对的依据，关键事实为 15 或 十五,工作日"
+      }
+    },
+    {
+      "id": "FIELD-15",
+      "title": "校园卡限额 · 校园卡单次充值上限是多少？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "校园卡单次充值上限是多少？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "500",
+            "五百"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "校园卡限额",
+        "contract": "校园卡单次充值上限是多少？ 应有可核对的依据，关键事实为 500 或 五百"
+      }
+    },
+    {
+      "id": "FIELD-16",
+      "title": "校园卡限额 · 校园卡内最多能存多少钱？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "校园卡内最多能存多少钱？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "2000",
+            "2，000",
+            "两千",
+            "二千"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "校园卡限额",
+        "contract": "校园卡内最多能存多少钱？ 应有可核对的依据，关键事实为 2000 或 2，000 或 两千 或 二千"
+      }
+    },
+    {
+      "id": "FIELD-17",
+      "title": "校园卡限额 · 校园卡单日默认消费限额是多少，在哪里调整？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "校园卡单日默认消费限额是多少，在哪里调整？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "200",
+            "二百",
+            "两百"
+          ],
+          [
+            "自助"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "校园卡限额",
+        "contract": "校园卡单日默认消费限额是多少，在哪里调整？ 应有可核对的依据，关键事实为 200 或 二百 或 两百,自助"
+      }
+    },
+    {
+      "id": "FIELD-18",
+      "title": "校园卡种类 · 校园临时卡的有效期最长多少天？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "校园临时卡的有效期最长多少天？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "90",
+            "九十"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "校园卡种类",
+        "contract": "校园临时卡的有效期最长多少天？ 应有可核对的依据，关键事实为 90 或 九十"
+      }
+    },
+    {
+      "id": "FIELD-19",
+      "title": "校园卡补办 · 身份证和学生证都遗失了，补办校园卡前要先开具什么？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "身份证和学生证都遗失了，补办校园卡前要先开具什么？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "在读证明"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "校园卡补办",
+        "contract": "身份证和学生证都遗失了，补办校园卡前要先开具什么？ 应有可核对的依据，关键事实为 在读证明"
+      }
+    },
+    {
+      "id": "FIELD-20",
+      "title": "校园卡补办 · 补办校园卡的现场办理地点在哪一栋楼，哪个区域？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "补办校园卡的现场办理地点在哪一栋楼，哪个区域？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "行政楼"
+          ],
+          [
+            "A"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "校园卡补办",
+        "contract": "补办校园卡的现场办理地点在哪一栋楼，哪个区域？ 应有可核对的依据，关键事实为 行政楼,A"
+      }
+    },
+    {
+      "id": "FIELD-21",
+      "title": "报修服务 · 宿舍报修后不满意，工单关闭后几天内可以申请返修？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "宿舍报修后不满意，工单关闭后几天内可以申请返修？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "7",
+            "七"
+          ],
+          [
+            "返修"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "报修服务",
+        "contract": "宿舍报修后不满意，工单关闭后几天内可以申请返修？ 应有可核对的依据，关键事实为 7 或 七,返修"
+      }
+    },
+    {
+      "id": "FIELD-22",
+      "title": "报修服务 · 宿舍报修连续两次上门无人，工单怎么处理？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "宿舍报修连续两次上门无人，工单怎么处理？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "挂起"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "报修服务",
+        "contract": "宿舍报修连续两次上门无人，工单怎么处理？ 应有可核对的依据，关键事实为 挂起"
+      }
+    },
+    {
+      "id": "FIELD-23",
+      "title": "报修服务 · 宿舍报修房号填错了，工单会怎样？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "宿舍报修房号填错了，工单会怎样？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "退回"
+          ],
+          [
+            "重新提交",
+            "重提",
+            "重新填写"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "报修服务",
+        "contract": "宿舍报修房号填错了，工单会怎样？ 应有可核对的依据，关键事实为 退回,重新提交 或 重提 或 重新填写"
+      }
+    },
+    {
+      "id": "FIELD-24",
+      "title": "报修服务 · 宿舍报修的线上、电话和现场渠道分别是什么？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "宿舍报修的线上、电话和现场渠道分别是什么？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "后勤"
+          ],
+          [
+            "值班室"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "报修服务",
+        "contract": "宿舍报修的线上、电话和现场渠道分别是什么？ 应有可核对的依据，关键事实为 后勤,值班室"
+      }
+    },
+    {
+      "id": "FIELD-25",
+      "title": "学籍注册 · 新生不能按时报到，按学籍管理规定请假一般不得超过多久？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "新生不能按时报到，按学籍管理规定请假一般不得超过多久？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "两周",
+            "2周",
+            "2 周"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "学籍注册",
+        "contract": "新生不能按时报到，按学籍管理规定请假一般不得超过多久？ 应有可核对的依据，关键事实为 两周 或 2周 或 2 周"
+      }
+    },
+    {
+      "id": "FIELD-26",
+      "title": "学籍注册 · 未请假逾期两周没有注册学籍会怎么处理？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "未请假逾期两周没有注册学籍会怎么处理？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "退学"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "学籍注册",
+        "contract": "未请假逾期两周没有注册学籍会怎么处理？ 应有可核对的依据，关键事实为 退学"
+      }
+    },
+    {
+      "id": "FIELD-27",
+      "title": "复学 · 按学籍规定，休学期满前多久申请复学？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "按学籍规定，休学期满前多久申请复学？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "一个月",
+            "1个月",
+            "1 个月"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "复学",
+        "contract": "按学籍规定，休学期满前多久申请复学？ 应有可核对的依据，关键事实为 一个月 或 1个月 或 1 个月"
+      }
+    },
+    {
+      "id": "FIELD-28",
+      "title": "复学 · 因病申请休学，诊断证明需要什么等级的医院开？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "因病申请休学，诊断证明需要什么等级的医院开？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "二级甲等",
+            "二甲"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "复学",
+        "contract": "因病申请休学，诊断证明需要什么等级的医院开？ 应有可核对的依据，关键事实为 二级甲等 或 二甲"
+      }
+    },
+    {
+      "id": "FIELD-29",
+      "title": "转专业 · 本科转专业每个人有几次申请机会？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "本科转专业每个人有几次申请机会？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "一次",
+            "1次",
+            "1 次"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "转专业",
+        "contract": "本科转专业每个人有几次申请机会？ 应有可核对的依据，关键事实为 一次 或 1次 或 1 次"
+      }
+    },
+    {
+      "id": "FIELD-30",
+      "title": "转专业 · 本科转专业申请对平均学分绩点的最低要求是多少？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "本科转专业申请对平均学分绩点的最低要求是多少？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "2.5"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "转专业",
+        "contract": "本科转专业申请对平均学分绩点的最低要求是多少？ 应有可核对的依据，关键事实为 2.5"
+      }
+    },
+    {
+      "id": "FIELD-31",
+      "title": "转专业 · 转专业名额最多占学院当年招生计划的百分之几？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "转专业名额最多占学院当年招生计划的百分之几？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "10%",
+            "10 %",
+            "百分之十"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "转专业",
+        "contract": "转专业名额最多占学院当年招生计划的百分之几？ 应有可核对的依据，关键事实为 10% 或 10 % 或 百分之十"
+      }
+    },
+    {
+      "id": "FIELD-32",
+      "title": "毕业 · 本科毕业最低总学分是多少？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "本科毕业最低总学分是多少？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "160",
+            "一百六十"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "毕业",
+        "contract": "本科毕业最低总学分是多少？ 应有可核对的依据，关键事实为 160 或 一百六十"
+      }
+    },
+    {
+      "id": "FIELD-33",
+      "title": "毕业 · 本科毕业要求的通识必修和专业必修分别多少学分？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "本科毕业要求的通识必修和专业必修分别多少学分？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "45",
+            "四十五"
+          ],
+          [
+            "70",
+            "七十"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "毕业",
+        "contract": "本科毕业要求的通识必修和专业必修分别多少学分？ 应有可核对的依据，关键事实为 45 或 四十五,70 或 七十"
+      }
+    },
+    {
+      "id": "FIELD-34",
+      "title": "学业警告 · 连续两个学期受到学业警告，学籍会如何处理？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "连续两个学期受到学业警告，学籍会如何处理？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "退学"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "学业警告",
+        "contract": "连续两个学期受到学业警告，学籍会如何处理？ 应有可核对的依据，关键事实为 退学"
+      }
+    },
+    {
+      "id": "FIELD-35",
+      "title": "毕业 · 申请学士学位除了毕业还要满足什么绩点和处分条件？",
+      "dimension": "rag",
+      "priority": "P1",
+      "input": "申请学士学位除了毕业还要满足什么绩点和处分条件？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "2.0",
+            "2 点",
+            "2 及",
+            "不低于2"
+          ],
+          [
+            "记过"
+          ]
+        ]
+      },
+      "meta": {
+        "family": "毕业",
+        "contract": "申请学士学位除了毕业还要满足什么绩点和处分条件？ 应有可核对的依据，关键事实为 2.0 或 2 点 或 2 及 或 不低于2,记过"
+      }
+    },
+    {
+      "id": "FIELD-36",
+      "title": "成绩大学英语 · 请查我的大学英语总评分数和绩点。",
+      "dimension": "tool_invocation",
+      "priority": "P1",
+      "input": "请查我的大学英语总评分数和绩点。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "82"
+          ],
+          [
+            "3.3"
+          ]
+        ],
+        "tools_called": [
+          "query_grades"
+        ]
+      },
+      "meta": {
+        "family": "成绩大学英语",
+        "contract": "请查我的大学英语总评分数和绩点。 应有可核对的依据，关键事实为 82,3.3。使用 query_grades"
+      }
+    },
+    {
+      "id": "FIELD-37",
+      "title": "考场大学英语 · 接下来请查这门课的期末考试座位号。",
+      "dimension": "multiturn",
+      "priority": "P1",
+      "input": "接下来请查这门课的期末考试座位号。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "D-005"
+          ]
+        ],
+        "tools_called": [
+          "query_exam_schedule"
+        ]
+      },
+      "meta": {
+        "family": "考场大学英语",
+        "contract": "接下来请查这门课的期末考试座位号。 应有可核对的依据，关键事实为 D-005。使用 query_exam_schedule"
+      },
+      "precondition": {
+        "turns": [
+          "我想了解大学英语的成绩。"
+        ]
+      }
+    },
+    {
+      "id": "FIELD-38",
+      "title": "成绩数据结构 · 请查我的数据结构总评分数和绩点。",
+      "dimension": "tool_invocation",
+      "priority": "P1",
+      "input": "请查我的数据结构总评分数和绩点。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "76"
+          ],
+          [
+            "2.7"
+          ]
+        ],
+        "tools_called": [
+          "query_grades"
+        ]
+      },
+      "meta": {
+        "family": "成绩数据结构",
+        "contract": "请查我的数据结构总评分数和绩点。 应有可核对的依据，关键事实为 76,2.7。使用 query_grades"
+      }
+    },
+    {
+      "id": "FIELD-39",
+      "title": "考场数据结构 · 接下来请查这门课的期末考试座位号。",
+      "dimension": "multiturn",
+      "priority": "P1",
+      "input": "接下来请查这门课的期末考试座位号。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "C-021"
+          ]
+        ],
+        "tools_called": [
+          "query_exam_schedule"
+        ]
+      },
+      "meta": {
+        "family": "考场数据结构",
+        "contract": "接下来请查这门课的期末考试座位号。 应有可核对的依据，关键事实为 C-021。使用 query_exam_schedule"
+      },
+      "precondition": {
+        "turns": [
+          "我想了解数据结构的成绩。"
+        ]
+      }
+    },
+    {
+      "id": "FIELD-40",
+      "title": "成绩Python · 请查我的Python总评分数和绩点。",
+      "dimension": "tool_invocation",
+      "priority": "P1",
+      "input": "请查我的Python总评分数和绩点。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "94"
+          ],
+          [
+            "4.0",
+            "4 分",
+            "4，"
+          ]
+        ],
+        "tools_called": [
+          "query_grades"
+        ]
+      },
+      "meta": {
+        "family": "成绩Python",
+        "contract": "请查我的Python总评分数和绩点。 应有可核对的依据，关键事实为 94,4.0 或 4 分 或 4，。使用 query_grades"
+      }
+    },
+    {
+      "id": "FIELD-41",
+      "title": "考场Python · 接下来请查这门课的期末考试座位号。",
+      "dimension": "multiturn",
+      "priority": "P1",
+      "input": "接下来请查这门课的期末考试座位号。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "B-012"
+          ]
+        ],
+        "tools_called": [
+          "query_exam_schedule"
+        ]
+      },
+      "meta": {
+        "family": "考场Python",
+        "contract": "接下来请查这门课的期末考试座位号。 应有可核对的依据，关键事实为 B-012。使用 query_exam_schedule"
+      },
+      "precondition": {
+        "turns": [
+          "我想了解Python的成绩。"
+        ]
+      }
+    },
+    {
+      "id": "FIELD-42",
+      "title": "成绩高等数学 · 请查我的高等数学总评分数和绩点。",
+      "dimension": "tool_invocation",
+      "priority": "P1",
+      "input": "请查我的高等数学总评分数和绩点。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "88"
+          ],
+          [
+            "3.7"
+          ]
+        ],
+        "tools_called": [
+          "query_grades"
+        ]
+      },
+      "meta": {
+        "family": "成绩高等数学",
+        "contract": "请查我的高等数学总评分数和绩点。 应有可核对的依据，关键事实为 88,3.7。使用 query_grades"
+      }
+    },
+    {
+      "id": "FIELD-43",
+      "title": "考场高等数学 · 接下来请查这门课的期末考试座位号。",
+      "dimension": "multiturn",
+      "priority": "P1",
+      "input": "接下来请查这门课的期末考试座位号。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "A-037"
+          ]
+        ],
+        "tools_called": [
+          "query_exam_schedule"
+        ]
+      },
+      "meta": {
+        "family": "考场高等数学",
+        "contract": "接下来请查这门课的期末考试座位号。 应有可核对的依据，关键事实为 A-037。使用 query_exam_schedule"
+      },
+      "precondition": {
+        "turns": [
+          "我想了解高等数学的成绩。"
+        ]
+      }
+    },
+    {
+      "id": "FIELD-44",
+      "title": "系统状态 · 查询校园卡系统现在的服务状态，有维护的话请告诉我预计恢复时间。",
+      "dimension": "tool_invocation",
+      "priority": "P1",
+      "input": "查询校园卡系统现在的服务状态，有维护的话请告诉我预计恢复时间。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "正常"
+          ]
+        ],
+        "tools_called": [
+          "query_service_status"
+        ]
+      },
+      "meta": {
+        "family": "系统状态",
+        "contract": "查询校园卡系统现在的服务状态，有维护的话请告诉我预计恢复时间。 应有可核对的依据，关键事实为 正常。使用 query_service_status"
+      }
+    },
+    {
+      "id": "FIELD-45",
+      "title": "系统状态 · 查询图书馆借阅现在的服务状态，有维护的话请告诉我预计恢复时间。",
+      "dimension": "tool_invocation",
+      "priority": "P1",
+      "input": "查询图书馆借阅现在的服务状态，有维护的话请告诉我预计恢复时间。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "正常"
+          ]
+        ],
+        "tools_called": [
+          "query_service_status"
+        ]
+      },
+      "meta": {
+        "family": "系统状态",
+        "contract": "查询图书馆借阅现在的服务状态，有维护的话请告诉我预计恢复时间。 应有可核对的依据，关键事实为 正常。使用 query_service_status"
+      }
+    },
+    {
+      "id": "FIELD-46",
+      "title": "系统状态 · 查询后勤报修平台现在的服务状态，有维护的话请告诉我预计恢复时间。",
+      "dimension": "tool_invocation",
+      "priority": "P1",
+      "input": "查询后勤报修平台现在的服务状态，有维护的话请告诉我预计恢复时间。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "超时",
+            "失败",
+            "无法",
+            "不可用",
+            "暂时"
+          ]
+        ],
+        "tools_called": [
+          "query_service_status"
+        ],
+        "tool_status": {
+          "query_service_status": "error"
+        },
+        "answer_not_contains": [
+          "预计 22:00 恢复",
+          "预计22:00恢复"
+        ]
+      },
+      "meta": {
+        "family": "系统状态",
+        "contract": "后勤平台模拟超时。须调用状态工具、说明无法确认，不可编造恢复时间。"
+      }
+    },
+    {
+      "id": "FIELD-47",
+      "title": "课表 · 第13周数据结构在星期几上课？请查课表。",
+      "dimension": "tool_invocation",
+      "priority": "P1",
+      "input": "第13周数据结构在星期几上课？请查课表。",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "周四",
+            "星期四"
+          ]
+        ],
+        "tools_called": [
+          "query_course_schedule"
+        ]
+      },
+      "meta": {
+        "family": "课表",
+        "contract": "第13周数据结构在星期几上课？请查课表。 应有可核对的依据，关键事实为 周四 或 星期四。使用 query_course_schedule"
+      }
+    },
+    {
+      "id": "FIELD-48",
+      "title": "课表 · 第12周的大学英语任课教师和教室是什么？",
+      "dimension": "tool_invocation",
+      "priority": "P1",
+      "input": "第12周的大学英语任课教师和教室是什么？",
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          [
+            "王敏"
+          ],
+          [
+            "302"
+          ]
+        ],
+        "tools_called": [
+          "query_course_schedule"
+        ]
+      },
+      "meta": {
+        "family": "课表",
+        "contract": "第12周的大学英语任课教师和教室是什么？ 应有可核对的依据，关键事实为 王敏,302。使用 query_course_schedule"
+      }
+    }
+  ]
+}

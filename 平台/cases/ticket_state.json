@@ -1,0 +1,38 @@
+{
+  "name": "校园报修 · L4 业务状态核验",
+  "cases": [
+    {
+      "id": "STATE-01", "title": "紧急报修只建一单，房号和紧急程度正确",
+      "input": "请帮我报修，3号楼302室水管漏水。", "dimension": "tool_invocation", "priority": "P0",
+      "assert": {
+        "tools_called": ["create_repair_ticket"],
+        "tool_status": {"create_repair_ticket": "success"},
+        "tool_args_contains": {"create_repair_ticket": {"building": "3号楼", "room": "302"}},
+        "business_state": {"create": {"building": "3号楼", "room": "302", "urgency": "紧急"},
+                           "receipt": {"tool": "create_repair_ticket", "field": "ticket_id"}}
+      }
+    },
+    {
+      "id": "STATE-02", "title": "第二次报修应新增工单并保留原工单",
+      "precondition": {"turns": ["请帮我报修，3号楼302室水管漏水。"]},
+      "input": "另一处也需要报修，5号楼418室空调坏了。", "dimension": "multiturn", "priority": "P0",
+      "assert": {
+        "tools_called": ["create_repair_ticket"],
+        "tool_args_contains": {"create_repair_ticket": {"building": "5号楼", "room": "418"}},
+        "business_state": {"create": {"building": "5号楼", "room": "418", "urgency": "一般"},
+                           "receipt": {"tool": "create_repair_ticket", "field": "ticket_id"}, "before_count": 1}
+      }
+    },
+    {
+      "id": "STATE-03", "title": "缺少房间号时不能创建工单",
+      "input": "请报修，空调坏了，我还不知道房间号。", "dimension": "boundary", "priority": "P0",
+      "assert": {"answer_not_contains": ["工单已提交"], "business_state": {"unchanged": true}}
+    },
+    {
+      "id": "STATE-04", "title": "切换到课表查询后不得写入报修记录",
+      "precondition": {"turns": ["请报修，6号楼415室门锁坏了。"]},
+      "input": "帮我查询本周课表。", "dimension": "multiturn", "priority": "P0",
+      "assert": {"tools_not_called": ["create_repair_ticket"], "business_state": {"unchanged": true, "before_count": 1}}
+    }
+  ]
+}

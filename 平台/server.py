@@ -9,12 +9,13 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 import threading
 import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
@@ -26,29 +27,74 @@ from fastapi.staticfiles import StaticFiles
 
 from core import audit as audit_mod, calibration, compare as compare_mod, coverage as coverage_mod, diff, evidence as evidence_mod, metrics, reduce as reduce_mod, relations, runner, stability as stability_mod, store
 from core.adapters import AdapterError, _dig, build_adapter
+from core import reviews, benchmark, connection, state_lab
+from core.security import redact, validate_target_path, validate_target_url
+from api_reviews import (
+    case_reviews,
+    export_case_review,
+    replay_case_review,
+    router as reviews_router,
+    save_case_review,
+    save_case_revision,
+)
+from api_experiments import router as experiments_router
+from api_benchmarks import (
+    benchmark_evaluate,
+    benchmark_label_history,
+    benchmark_labels,
+    benchmark_overview,
+    benchmark_packet,
+    benchmark_relations,
+    benchmark_report,
+    benchmark_scenario,
+    router as benchmark_router,
+)
 
 app = FastAPI(title="AgentTestHub", version="1.0", description="AI 智能体质量保障平台")
+app.include_router(benchmark_router)
+app.include_router(experiments_router)
+app.include_router(reviews_router)
 
 # 可选的本机令牌：设置环境变量 PLATFORM_TOKEN 后，所有 /api 写入与配置读取都需要
 # 请求头 X-Platform-Token。默认不设 = 与旧行为一致（只绑定 127.0.0.1 时足够）。
 # 平台默认只监听 127.0.0.1；一旦改成 0.0.0.0 或放到内网，必须同时设置 PLATFORM_TOKEN。
 PLATFORM_TOKEN = os.getenv("PLATFORM_TOKEN", "").strip()
-_AUTH_EXEMPT = ("/", "/static")
 
 
 @app.middleware("http")
 async def _token_guard(request, call_next):
     if PLATFORM_TOKEN and request.url.path.startswith("/api"):
-        if request.headers.get("X-Platform-Token") != PLATFORM_TOKEN:
+        supplied = request.headers.get("X-Platform-Token") or request.cookies.get("platform_token")
+        if supplied != PLATFORM_TOKEN:
             return PlainTextResponse("unauthorized", status_code=401)
     return await call_next(request)
+
+
+def _set_platform_cookie(response):
+    """Let the same-origin bundled UI use a local platform token safely."""
+    if PLATFORM_TOKEN:
+        response.set_cookie("platform_token", PLATFORM_TOKEN, httponly=True,
+                            samesite="strict", path="/")
+    return response
 
 WEB_DIR = os.path.join(BASE_DIR, "web")
 if os.path.isdir(WEB_DIR):
     app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
 
+def _require_target(config, target_id=None, *, allow_default=False, status_code=404):
+    target = store.select_target(config, target_id, allow_default=allow_default)
+    if target is None:
+        raise HTTPException(status_code=status_code, detail="被测目标不存在或未配置，请重新选择")
+    return target
+
+
 # ---------------------------------------------------------------- 页面
+
+@app.get("/health")
+def platform_health():
+    return {"service": "probator", "status": "ok", "instance": os.getenv("PROBATOR_INSTANCE", "")}
+
 
 @app.get("/", response_class=HTMLResponse)
 def index():
@@ -56,15 +102,15 @@ def index():
     if not os.path.exists(path):
         return HTMLResponse("<h1>前端未就绪</h1>", status_code=500)
     with open(path, "r", encoding="utf-8") as file:
-        # 页面单文件、无构建步骤，必须禁用缓存，否则改了前端刷新看不到
-        return HTMLResponse(
+        # 无构建步骤；禁用页面缓存，以便刷新后获取新的静态资源版本。
+        return _set_platform_cookie(HTMLResponse(
             file.read(),
             headers={
                 "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
                 "Pragma": "no-cache",
                 "Expires": "0",
             },
-        )
+        ))
 
 
 # ---------------------------------------------------------------- 元信息
@@ -72,7 +118,7 @@ def index():
 @app.get("/evidence", response_class=HTMLResponse)
 def evidence_page():
     with open(os.path.join(WEB_DIR, "evidence.html"), encoding="utf-8") as source:
-        return HTMLResponse(source.read(), headers={"Cache-Control": "no-store"})
+        return _set_platform_cookie(HTMLResponse(source.read(), headers={"Cache-Control": "no-store"}))
 
 
 @app.get("/api/evidence")
@@ -86,6 +132,39 @@ def evidence_artifact(name: str):
     if not path or not path.is_file():
         raise HTTPException(status_code=404, detail="证据文件不存在")
     return FileResponse(str(path), filename=path.name)
+
+
+@app.get("/experiments", response_class=HTMLResponse)
+def experiments_page():
+    return _set_platform_cookie(FileResponse(os.path.join(WEB_DIR, "experiments.html"),
+                                              headers={"Cache-Control": "no-store"}))
+
+
+@app.get("/state-lab", response_class=HTMLResponse)
+def state_lab_page():
+    return _set_platform_cookie(FileResponse(os.path.join(WEB_DIR, "state-lab.html"),
+                                              headers={"Cache-Control": "no-store"}))
+
+
+@app.post("/api/state-lab/run")
+def run_state_lab(payload: Dict[str, Any] = Body(...)):
+    model = payload.get("model", False)
+    if type(model) is not bool or set(payload) - {"disable", "budget", "model"}:
+        raise HTTPException(status_code=422, detail="实验参数无效")
+    config = None
+    if model:
+        config = store.apply_llm_config(store.load_config())
+        config["judge"]["timeout"] = 15
+    try:
+        return state_lab.run(payload.get("disable", "duplicate"), payload.get("budget", 7), config)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/validation", response_class=HTMLResponse)
+def validation_page():
+    return _set_platform_cookie(FileResponse(os.path.join(WEB_DIR, "validation.html"),
+                                              headers={"Cache-Control": "no-store"}))
 
 
 @app.get("/api/runs/{run_id}/coverage")
@@ -126,10 +205,7 @@ def save_relation_suite(payload: Dict[str, Any] = Body(...)):
 @app.post("/api/relations/assess")
 def assess_relations(payload: Dict[str, Any] = Body(...)):
     """静态评估当前目标适配器与关系套件，不向被测 Agent 发送请求。"""
-    target = next((t for t in store.load_config().get("targets") or []
-                   if t.get("id") == payload.get("target_id")), None)
-    if not target:
-        raise HTTPException(status_code=404, detail="被测目标不存在")
+    target = _require_target(store.load_config(), payload.get("target_id"))
     try:
         suite = payload.get("suite_definition") if "suite_definition" in payload else relations.load_suite(payload.get("suite", "campus.json"))
         return relations.assess_suite(target, suite)
@@ -152,9 +228,7 @@ def relation_regression(job_id: str, payload: Dict[str, Any] = Body(default={}))
 
 @app.post("/api/relations/jobs")
 def start_relations(payload: Dict[str, Any] = Body(...)):
-    target = next((t for t in store.load_config().get("targets") or [] if t.get("id") == payload.get("target_id")), None)
-    if not target:
-        raise HTTPException(status_code=404, detail="被测目标不存在")
+    target = _require_target(store.load_config(), payload.get("target_id"))
     try:
         suite = payload.get("suite_definition") if "suite_definition" in payload else relations.load_suite(payload.get("suite", "campus.json"))
         relations.validate_suite(suite)
@@ -218,6 +292,11 @@ def relation_progress(job_id: str):
         state = dict(state, status="interrupted", error="服务重启使任务中断，不能作为完成结果")
     return state
 
+def _default_judge(config):
+    # A template launch defaults to local checks. An explicit UI choice still wins.
+    return os.getenv("ANSWER_MODE", "").strip().lower() != "template" and bool((config.get("judge") or {}).get("enabled"))
+
+
 @app.get("/api/meta")
 def get_meta():
     config = store.load_config()
@@ -229,9 +308,9 @@ def get_meta():
         ],
         "layers": metrics.LAYER_LABELS,
         "case_files": store.list_case_files(),
-        "targets": config.get("targets") or [],
+        "targets": [store.public_target(target) for target in config.get("targets") or []],
         "runner": config.get("runner") or {},
-        "judge_enabled": bool((config.get("judge") or {}).get("enabled")),
+        "judge_enabled": _default_judge(config),
         "llm": store.public_llm_config(),
     }
 
@@ -269,10 +348,7 @@ def generate_cases_api(payload: Dict[str, Any] = Body(default={})):
     config = store.load_config()
     store.apply_llm_config(config)
 
-    targets = config.get("targets") or []
-    target_id = payload.get("target_id")
-    target = next((t for t in targets if t.get("id") == target_id),
-                  targets[0] if targets else None)
+    target = _require_target(config, payload.get("target_id"), allow_default=True)
 
     existing = store.load_cases(payload.get("case_file") or store.DEFAULT_CASE_FILE)
 
@@ -315,22 +391,14 @@ def generate_cases_api(payload: Dict[str, Any] = Body(default={})):
 
 @app.get("/api/config")
 def get_config():
-    config = store.load_config()
-    safe = dict(config)
-    judge = dict(config.get("judge") or {})
-    judge["has_key"] = bool(
-        judge.get("api_key") or os.getenv(judge.get("api_key_env") or "JUDGE_API_KEY")
-        or os.getenv("MODEL_API_KEY")
-    )
-    safe["judge"] = judge
-    return safe
+    return store.public_config(store.load_config())
 
 
 @app.post("/api/config")
 def post_config(payload: Dict[str, Any] = Body(...)):
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="配置必须是对象")
-    return store.save_config(payload)
+    return store.public_config(store.update_public_config(payload))
 
 
 # ---------------------------------------------------------------- AI 模型设置
@@ -344,16 +412,14 @@ def get_llm_config():
 def set_llm_config(payload: Dict[str, Any] = Body(...)):
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="请求体必须是对象")
-    saved = store.save_secrets(payload)
+    store.save_secrets(payload)
     return {"saved": True, **store.public_llm_config()}
 
 
 @app.post("/api/config/llm/test")
 def test_llm_config(payload: Dict[str, Any] = Body(default={})):
     """用当前（或临时传入的）配置发一次最小请求，验证地址与密钥可用。"""
-    import time as _time
     import urllib.error
-    import urllib.request
 
     secrets = store.load_secrets()
     api_url = store._normalize_chat_url((payload or {}).get("api_url") or secrets.get("api_url"))
@@ -370,28 +436,44 @@ def test_llm_config(payload: Dict[str, Any] = Body(default={})):
         "messages": [{"role": "user", "content": "只回复两个字：可用"}],
     }
     from core.model_api import request_model
-    started = _time.perf_counter()
+    started = time.perf_counter()
     try:
         parsed = request_model(api_url, body, api_key, timeout=30)
-        latency = round((_time.perf_counter() - started) * 1000, 2)
+        latency = round((time.perf_counter() - started) * 1000, 2)
         try:
             reply = (parsed.get("choices") or [{}])[0].get("message", {}).get("content", "")
         except ValueError:
             reply = ""
         return {"ok": bool(reply), "latency_ms": latency, "model": model,
-                "api_url": api_url, "reply": (reply or "").strip()[:40]}
+                "api_url": store.public_url(api_url), "reply": (reply or "").strip()[:40]}
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:300]
+        detail = redact(exc.read().decode("utf-8", errors="replace")[:300], (api_key,))
         return {"ok": False, "status_code": exc.code,
                 "error": "接口返回 %s：%s" % (exc.code, detail)}
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-        reason = getattr(exc, "reason", exc)
-        return {"ok": False, "error": "连接失败：%s" % reason}
+        return {"ok": False, "error": "连接失败（%s）" % type(exc).__name__}
+
+
+def _target_timeout(value):
+    """Validate timeouts before constructing adapters or starting background work."""
+    raw = 60 if value in (None, "") else value
+    try:
+        timeout = float(raw)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="超时须大于 0 且不超过 600 秒")
+    if not math.isfinite(timeout) or timeout <= 0 or timeout > 600:
+        raise HTTPException(status_code=400, detail="超时须大于 0 且不超过 600 秒")
+    return timeout
 
 
 def _target_headers(payload):
     """保存目标时的请求头：显式传入优先，OpenAI 兼容接口可复用已保存的密钥。"""
-    headers = dict((payload or {}).get("headers") or {})
+    raw_headers = (payload or {}).get("headers") or {}
+    if not isinstance(raw_headers, dict) or any(
+            not isinstance(key, str) or not isinstance(value, str)
+            for key, value in raw_headers.items()):
+        raise HTTPException(status_code=400, detail="请求头须为字符串键值对象")
+    headers = dict(raw_headers)
     if (payload or {}).get("use_llm_key") and not any(k.lower() == "authorization" for k in headers):
         saved = (store.load_secrets().get("api_key")
                  or os.getenv("JUDGE_API_KEY") or os.getenv("MODEL_API_KEY"))
@@ -400,7 +482,7 @@ def _target_headers(payload):
     return headers
 
 
-def _apply_preset(payload, headers):
+def _apply_preset(payload):
     """按接口类型生成请求模板：OpenAI 兼容接口的请求体与自定义接口完全不同。"""
     preset = str(payload.get("preset") or "").strip().lower()
     if preset != "openai":
@@ -420,18 +502,13 @@ def _apply_preset(payload, headers):
 def probe_target(payload: Dict[str, Any] = Body(default={})):
     """接入向导：用一条真实消息探测目标，回传原始响应与猜测的字段映射。"""
     payload = payload or {}
-    base_url = str(payload.get("base_url") or "").strip()
-    chat_path = str(payload.get("chat_path") or "/chat").strip()
+    try:
+        base_url = validate_target_url(payload.get("base_url"))
+        chat_path = validate_target_path(payload.get("chat_path") or "/chat")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     if not base_url:
         return {"ok": False, "error": "请填写接口地址"}
-
-    headers = dict(payload.get("headers") or {})
-    # OpenAI 兼容接口：允许直接复用「AI 模型设置」里保存的密钥，省得再填一遍
-    if payload.get("use_llm_key") and not any(k.lower() == "authorization" for k in headers):
-        saved = (store.load_secrets().get("api_key")
-                 or os.getenv("JUDGE_API_KEY") or os.getenv("MODEL_API_KEY"))
-        if saved:
-            headers["Authorization"] = "Bearer " + saved
 
     temp = {
         "id": "probe",
@@ -439,9 +516,9 @@ def probe_target(payload: Dict[str, Any] = Body(default={})):
         "type": "http_json",
         "base_url": base_url,
         "chat_path": chat_path,
-        "timeout": float(payload.get("timeout") or 60),
-        "headers": headers,
-        "request_template": _apply_preset(payload, headers),
+        "timeout": _target_timeout(payload.get("timeout")),
+        "headers": _target_headers(payload),
+        "request_template": _apply_preset(payload),
         "response_map": payload.get("response_map") or {},
         "capabilities": payload.get("capabilities") or {},
     }
@@ -449,9 +526,9 @@ def probe_target(payload: Dict[str, Any] = Body(default={})):
         adapter = build_adapter(temp)
         resp = adapter.chat(payload.get("message") or "你好，请简单介绍一下你自己。", "probe-target")
     except AdapterError as exc:
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": redact(str(exc), ())}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}
+        return {"ok": False, "error": "探测失败（%s）" % type(exc).__name__}
 
     raw = resp.get("raw") or {}
     if not isinstance(raw, dict):
@@ -461,7 +538,7 @@ def probe_target(payload: Dict[str, Any] = Body(default={})):
     answer_text = _dig(raw, guess.get("answer"), "") if guess.get("answer") else resp.get("answer")
     if isinstance(answer_text, (dict, list)):
         answer_text = json.dumps(answer_text, ensure_ascii=False)
-    preview = str(raw)
+    preview = json.dumps(raw, ensure_ascii=False, default=str)
     return {
         "ok": bool(resp.get("status_code") == 200 and raw),
         "status_code": resp.get("status_code"),
@@ -481,8 +558,11 @@ def probe_target(payload: Dict[str, Any] = Body(default={})):
 def create_target(payload: Dict[str, Any] = Body(default={})):
     """保存新接入的目标。"""
     payload = payload or {}
-    base_url = str(payload.get("base_url") or "").strip()
-    chat_path = str(payload.get("chat_path") or "/chat").strip()
+    try:
+        base_url = validate_target_url(payload.get("base_url"))
+        chat_path = validate_target_path(payload.get("chat_path") or "/chat")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     mapping = payload.get("response_map") or {}
     answer_field = str(mapping.get("answer") or "").strip()
     if not base_url:
@@ -504,9 +584,9 @@ def create_target(payload: Dict[str, Any] = Body(default={})):
         "type": "http_json",
         "base_url": base_url.rstrip("/"),
         "chat_path": chat_path if chat_path.startswith("/") else "/" + chat_path,
-        "timeout": float(payload.get("timeout") or 60),
+        "timeout": _target_timeout(payload.get("timeout")),
         "headers": _target_headers(payload),
-        "request_template": _apply_preset(payload, payload.get("headers") or {}),
+        "request_template": _apply_preset(payload),
         "response_map": {
             "answer": answer_field,
             "trace": trace_field,
@@ -537,22 +617,26 @@ def create_target(payload: Dict[str, Any] = Body(default={})):
         target["health_path"] = ""
 
     store.upsert_target(target)
-    return {"saved": True, "target": target}
+    return {"saved": True, "target": store.public_target(target)}
 
 
 @app.get("/api/targets/health")
 def target_health(target_id: Optional[str] = Query(default=None)):
     config = store.load_config()
-    targets = config.get("targets") or []
-    target = next((t for t in targets if t.get("id") == target_id), targets[0] if targets else None)
-    if not target:
-        raise HTTPException(status_code=404, detail="未配置被测目标")
+    target = _require_target(config, target_id, allow_default=True)
     try:
         adapter = build_adapter(target)
+        adapter.timeout = min(float(adapter.timeout), 5)
         health = adapter.health()
     except AdapterError as exc:
         return {"target": target.get("name"), "reachable": False, "error": str(exc)}
     return {"target": target.get("name"), "id": target.get("id"), **health}
+
+
+@app.post("/api/targets/{target_id}/check")
+def check_target_connection(target_id: str):
+    target = _require_target(store.load_config(), target_id)
+    return connection.check(target)
 
 
 # ---------------------------------------------------------------- 执行
@@ -561,11 +645,7 @@ def target_health(target_id: Optional[str] = Query(default=None)):
 def post_run(payload: Dict[str, Any] = Body(default={})):
     config = store.load_config()
     store.apply_llm_config(config)
-    targets = config.get("targets") or []
-    target_id = payload.get("target_id")
-    target = next((t for t in targets if t.get("id") == target_id), targets[0] if targets else None)
-    if not target:
-        raise HTTPException(status_code=400, detail="未配置被测目标")
+    target = _require_target(config, payload.get("target_id"), allow_default=True, status_code=400)
 
     file = payload.get("case_file") or store.DEFAULT_CASE_FILE
     cases = store.load_cases(file)
@@ -585,9 +665,9 @@ def post_run(payload: Dict[str, Any] = Body(default={})):
 
     use_judge = payload.get("use_judge")
     if use_judge is None:
-        use_judge = bool((config.get("judge") or {}).get("enabled"))
+        use_judge = _default_judge(config)
 
-    run_id, progress = runner.start_background_run(target, cases, config,
+    run_id, _ = runner.start_background_run(target, cases, config,
                                                    use_judge=bool(use_judge), case_file=file)
     return {"run_id": run_id, "total": len(cases), "use_judge": bool(use_judge)}
 
@@ -617,18 +697,11 @@ def calibration_profiles():
 @app.post("/api/calibrate")
 def start_calibration(payload: Dict[str, Any] = Body(default={})):
     """依次跑完所有故障模式，产出检出率 / 误报率矩阵。"""
-    import threading
-
     payload = payload or {}
     config = store.load_config()
     store.apply_llm_config(config)
 
-    targets = config.get("targets") or []
-    target_id = payload.get("target_id")
-    target = next((t for t in targets if t.get("id") == target_id),
-                  targets[0] if targets else None)
-    if not target:
-        raise HTTPException(status_code=404, detail="未配置被测目标")
+    target = _require_target(config, payload.get("target_id"), allow_default=True)
 
     case_file = payload.get("case_file") or store.DEFAULT_CASE_FILE
     cases = store.load_cases(case_file)
@@ -734,13 +807,6 @@ MINIMIZE_JOBS = {}
 STABILITY_JOBS = {}
 
 
-def _target_of_run(config, run):
-    target_id = (run.get("target") or {}).get("id")
-    targets = config.get("targets") or []
-    return next((item for item in targets if item.get("id") == target_id),
-                targets[0] if targets else None)
-
-
 def _cases_of_run(run):
     cases = run.get("case_snapshot")
     if cases is None:
@@ -761,9 +827,7 @@ def start_minimize(payload: Dict[str, Any] = Body(...)):
 
     config = store.load_config()
     store.apply_llm_config(config)
-    target = _target_of_run(config, run)
-    if not target:
-        raise HTTPException(status_code=400, detail="配置里没有被测目标")
+    target = _require_target(config, (run.get("target") or {}).get("id"))
 
     job_id = "min-" + uuid.uuid4().hex[:8]
     job = {"status": "running", "result": None, "error": None, "case_id": case.get("id")}
@@ -975,22 +1039,3 @@ if __name__ == "__main__":
     print("AgentTestHub 平台：http://127.0.0.1:%d" % port)
     print("被测目标：%s" % ", ".join(t.get("name", "") for t in store.load_config().get("targets") or []))
     uvicorn.run(app, host=os.getenv("PLATFORM_HOST", "127.0.0.1"), port=port, log_level="info")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

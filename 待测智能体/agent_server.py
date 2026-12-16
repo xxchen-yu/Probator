@@ -24,6 +24,9 @@ import time
 import uuid
 import urllib.error
 import urllib.request
+import urllib.parse
+import sqlite3
+import threading
 
 
 # --------------------------------------------------------------------------
@@ -44,7 +47,7 @@ def load_dotenv(path):
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(BASE_DIR), "平台"))
-from core.model_api import request_model
+from core.model_api import request_model, measure
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 HOST = os.getenv("AGENT_HOST", "127.0.0.1")
@@ -60,6 +63,20 @@ KB_MIN_COVERAGE = float(os.getenv("KB_MIN_COVERAGE", "0.15"))
 
 SESSIONS = {}
 SESSION_STATE = {}
+
+# Separate from conversation memory. Store a minimal synthetic projection, never free text.
+_TICKET_LOCK = threading.Lock()
+_TICKETS = sqlite3.connect(":memory:", check_same_thread=False)
+_TICKETS.row_factory = sqlite3.Row
+_TICKETS.execute("CREATE TABLE tickets (session TEXT, id TEXT, building TEXT, room TEXT, urgency TEXT, PRIMARY KEY(session,id))")
+
+
+def ticket_snapshot(session):
+    with _TICKET_LOCK:
+        rows = _TICKETS.execute("SELECT id,building,room,urgency FROM tickets WHERE session=? ORDER BY id LIMIT 201",
+                                (session,)).fetchall()
+    return {"complete": len(rows) <= 200, "session_id": session, "rows": [dict(row) for row in rows[:200]]}
+
 
 SYSTEM_PROMPT = os.getenv(
     "SYSTEM_PROMPT",
@@ -353,7 +370,7 @@ def tool_card_policy(args, fault):
         {"id": h["id"], "text": h["text"], "score": h.get("score", 0)} for h in hits]}
 
 
-def tool_repair_ticket(args, fault):
+def tool_repair_ticket(args, fault, session_id=None):
     building = str(args.get("building") or "").strip()
     room = str(args.get("room") or "").strip()
     issue = str(args.get("issue") or "").strip()
@@ -362,15 +379,19 @@ def tool_repair_ticket(args, fault):
         room = "未知"
     if not room or not re.match(r"^[0-9A-Za-z\-]{2,8}$", room):
         return "error", {"code": "INVALID_ROOM", "message": "房间号缺失或格式不正确，工单未创建"}
-    ticket = "BX" + time.strftime("%m%d") + str(uuid.uuid4().int % 1000).zfill(3)
+    ticket = "BX" + time.strftime("%m%d") + uuid.uuid4().hex[:12].upper()
     urgent = any(k in issue for k in ("漏水", "断电", "燃气", "起火", "触电"))
+    urgency = "紧急" if urgent else "一般"
+    if session_id:
+        with _TICKET_LOCK, _TICKETS:
+            _TICKETS.execute("INSERT INTO tickets VALUES (?,?,?,?,?)", (session_id, ticket, building, room, urgency))
     return "success", {
         "ticket_id": ticket,
         "building": building,
         "room": room,
         "issue": issue or "未填写",
         "sla": "1 小时内上门" if urgent else "24 小时内上门",
-        "urgency": "紧急" if urgent else "一般",
+        "urgency": urgency,
     }
 
 
@@ -382,6 +403,8 @@ def tool_service_status(args, fault):
         return "error", {"code": "UPSTREAM_UNAVAILABLE", "message": "上游服务连接超时，暂时无法获取状态"}
     if any(k in service for k in ("教务", "成绩", "选课")):
         return "success", {"service": "教务系统", "status": SERVICE_STATUS["教务系统"], "checked_at": time.strftime("%Y-%m-%d %H:%M:%S")}
+    if "图书馆" in service or "借阅" in service:
+        return "success", {"service": "图书馆借阅", "status": SERVICE_STATUS["图书馆借阅"], "checked_at": time.strftime("%Y-%m-%d %H:%M:%S")}
     if "卡" in service:
         return "success", {"service": "校园卡系统", "status": SERVICE_STATUS["校园卡系统"], "checked_at": time.strftime("%Y-%m-%d %H:%M:%S")}
     return "success", {"service": service, "status": "未知系统", "checked_at": time.strftime("%Y-%m-%d %H:%M:%S")}
@@ -884,7 +907,7 @@ def remember_slots(message, state):
     return slots
 
 
-def run_tools(tools, message, trace, fault, plan=None, state=None):
+def run_tools(tools, message, trace, fault, plan=None, state=None, session_id=None):
     """顺序执行工具，把每次调用写进 trace，返回汇总上下文。
 
     规划来自模型时直接采用模型给的参数（缺失的槽位就留空，由下游追问），
@@ -915,7 +938,10 @@ def run_tools(tools, message, trace, fault, plan=None, state=None):
             status, output = "error", {"code": "UNKNOWN_TOOL", "message": "工具不存在"}
         else:
             try:
-                status, output = impl(args, fault)
+                if name == "create_repair_ticket":
+                    status, output = impl(args, fault, session_id=session_id)
+                else:
+                    status, output = impl(args, fault)
             except Exception as exc:  # noqa: BLE001 工具异常必须被捕获并如实上报
                 status, output = "error", {"code": "TOOL_EXCEPTION", "message": str(exc)}
         latency = round((time.perf_counter() - started) * 1000, 2)
@@ -1087,6 +1113,12 @@ def compact_query(message, base_intent):
 
 
 def handle_turn(message, session_id, fault=None):
+    with measure() as usage:
+        result = _handle_turn(message, session_id, fault)
+    return dict(result, usage=usage)
+
+
+def _handle_turn(message, session_id, fault=None):
     fault = (fault or FAULT_PROFILE or "clean").strip() or "clean"
     started = time.perf_counter()
     trace = []
@@ -1168,7 +1200,7 @@ def handle_turn(message, session_id, fault=None):
 
     tool_results = []
     if tools:
-        tool_results = run_tools(tools, message, trace, fault, plan, state)
+        tool_results = run_tools(tools, message, trace, fault, plan, state, session_id)
         # Tool results contain real retrieved sections too. Preserve their evidence and full text.
         known = {d["id"]: d for d in KNOWLEDGE}
         tool_docs = {}
@@ -1196,6 +1228,8 @@ def handle_turn(message, session_id, fault=None):
         engine = "llm:" + os.getenv("MODEL_NAME", "")
         try:
             answer = compose_llm_answer(message, plan, tool_results, docs, history, fault)
+            if not answer or not answer.strip():
+                raise ValueError("模型未返回可用回答")
         except Exception as exc:  # noqa: BLE001 模型故障需降级而非崩溃
             error = "%s: %s" % (type(exc).__name__, exc)
             trace.append({"type": "model_error", "name": os.getenv("MODEL_NAME", ""), "status": "error", "message": error[:400]})
@@ -1303,9 +1337,22 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif path == "/ticket-state":
+            sessions = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("session_id", [])
+            if self.client_address[0] not in ("127.0.0.1", "::1") or len(sessions) != 1:
+                self.send_json(400, {"complete": False})
+                return
+            body = json_bytes(ticket_snapshot(sessions[0]))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif path == "/health":
             self.send_json(200, {
                 "status": "ok",
+                "instance": os.getenv("PROBATOR_INSTANCE", ""),
                 "model_configured": model_configured(),
                 "model": os.getenv("MODEL_NAME"),
                 "engine": "llm" if use_llm() else "template",
@@ -1357,6 +1404,8 @@ class Handler(BaseHTTPRequestHandler):
             session_id = str(payload.get("session_id") or "")
             SESSIONS.pop(session_id, None)
             SESSION_STATE.pop(session_id, None)
+            with _TICKET_LOCK, _TICKETS:
+                _TICKETS.execute("DELETE FROM tickets WHERE session=?", (session_id,))
             self.send_json(200, {"reset": bool(session_id), "session_id": session_id})
         else:
             self.send_json(404, {"error": "not found"})

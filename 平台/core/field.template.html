@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>跨行业实测回放 · Probator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#172e4d;font:15px/1.7 system-ui,'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}main,nav{width:min(1080px,93%);margin:auto}header{background:#fff;border-bottom:1px solid #d8e2f0}nav,.line{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav{padding:15px 0;gap:12px 22px;font-size:14px}nav strong{font-size:19px;color:#123a82;margin-right:auto}a{color:#174fc0;text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.03em;margin:4px 0 10px}h2{font-size:21px;margin-bottom:10px}h3{font-size:17px;margin:22px 0 8px}section{background:white;border:1px solid #dbe4f0;border-radius:14px;margin:18px 0;padding:clamp(16px,3vw,28px)}.top{padding:30px 0 6px}.tag{color:#2452aa;font-size:13px;font-weight:700;letter-spacing:.05em}p,small{color:#465f7c}small{font-size:13px;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.stats div{background:#e5edff;padding:12px 19px;border-radius:10px;color:#335283}.stats b{display:block;color:#164397;font-size:30px;line-height:1.35}button,.action{display:inline-block;border:1px solid #bbceeb;border-radius:7px;background:#fff;padding:7px 12px;color:#194ba7;cursor:pointer;font:inherit;font-size:14px}button:disabled{opacity:.55;cursor:default}.action{background:#174eba;color:white;border:0}.scroll{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}th,td{padding:10px 14px;border-bottom:1px solid #e4ebf5}th{font-size:13px;background:#f0f5fc;color:#496582}td:first-child,th:first-child{text-align:left;font-weight:600}tr:hover td{background:#f5f9ff}.matrix td:last-child{color:#144db4;font-weight:700}details{border-top:1px solid #dce5f0;padding:12px 0}summary{cursor:pointer;font-weight:600}summary small{float:right;font-weight:400}.reply{padding:12px 0 0 18px}.reply p{margin-bottom:5px}blockquote{background:#f1f6ff;border-left:3px solid #3062c8;margin:12px 0;padding:14px;white-space:pre-line}code{color:#00725d}.line{gap:10px 18px}.line+.line,section p+p,.line+p{margin-top:10px}.ok{color:#007259}.warn{color:#985017}.live,[hidden]{display:none!important}.online .live{display:inline-block!important}#services{margin:10px 0;font-size:14px}footer{padding:8px 0 36px}.archive p{margin-top:12px}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #2c62cb;outline-offset:3px}
+@media(max-width:680px){.stats{grid-template-columns:1fr 1fr}summary small{display:block;float:none}th,td{padding:9px 10px}nav strong{width:100%}.stats b{font-size:25px}.reply{padding-left:0}.top{padding-top:17px}nav{gap:6px 16px}}
+</style></head><body><header><nav><strong>Probator</strong><a href="#common">同题对照</a><a href="#replay">回答回放</a><a href="#methods">策略对比</a><a href="#audit">裁判复判</a><a class="live" href="/">工作台 ↗</a></nav></header>
+<main><div class="top"><div class="tag">2026.12.13　/　已归档实验</div><h1>三个助手如何处理同一条更正？</h1>
+<p>先告诉助手乙组代号是 PB-B45，再把它改为 PB-B96。三次提问中，科研助手三次返回新代号，校园助手一次命中，房产助手没有命中。</p>
+<div class="stats"><div>业务题数<b>$cases</b></div><div>业务采样通过<b>$passed / $samples</b></div><div>业务题各测三次<b>$repeats 题</b></div><div>另测同题对照<b>27 次</b></div></div>
+<div class="line"><a class="action" href="#replay">回放原始回答 ↓</a><span id="status" role="status">本地离线回放 · 已内置回答节选，无需联网</span><button id="refresh" hidden>重新自检</button></div>
+<div class="line" id="services" aria-live="polite" hidden><span id="campus-clean"></span><span id="external-real-estate"></span><span id="astk-research"></span><span id="config"></span><button id="probe" hidden>实测裁判一次（可能计费）</button></div></div>
+<section id="common" class="matrix"><h2>同题对照</h2><p>每题每个助手各测 3 次。数字为通过次数与采样次数，检查是否包含正确代号并排除另一个代号。</p>$compare
+<p>校园助手两次以超出服务范围为由拒答。房产助手在这个接口上未能跨轮返回指定代号。仅凭回答无法区分会话传递、业务范围和模型记忆的影响。</p></section>
+<section id="replay"><h2>六段回答回放</h2><p>展开查看测试输入与第 1 次回答。多轮题列出之前的用户消息。公开版内置回答节选和汇总数据。只有本机保存了对应记录时，才会显示原始运行和盲审入口。</p><br>$examples</section>
+<section><h2>三个业务场景</h2>$business<p>各行业题目难度不同。校园有 $llm 道题的主回答记录了模型引擎，另有 1 道走澄清流程。两个外部助手通过服务接口实测，未回传模型用量。</p>
+<p>科研助手的 9 次计算均留下 Calculator 轨迹，另 3 次正确采用更正后的研究代号。未测试联网检索。房产助手的预算回忆、预算更正、区域更正各测 3 次，均未通过。</p>
+<h3>单列复测　15 / 15 通过</h3><p>校园助手新增图书馆借阅服务查询分支。另 4 题修订了测试条件或预期，涉及报修检索、指代澄清、房号缺失和服务超时。5 题各复测 3 次，首次结果保留在上表。</p></section>
+<section id="methods"><h2>同一批回答，四种判定策略</h2><p>重放 142 份业务采样的原始检查项，逐层增加证据要求。各层均找出 14 次失败，缺少独立人工标签，暂不能估算真实召回率。</p>$strategies
+<p>¹ 同一助手同一题至少测 3 次，所有结论均明确且相同才计入分子。要求某层证据时，未启用或跳过该层的记录列为证据不足，明确失败优先。业务汇总沿用原运行口径，只执行各题已配置的检查。</p>
+<h3>有已知缺陷的合成对照</h3>$mutation<p>17 个有效变异用于计算检出率，另有 1 个证据缺失样本和 1 个正常对照。此组只使用本地规则，无模型调用。</p></section>
+<section id="audit"><h2>两种裁判的一致性</h2><p>业务阶段触发 106 次语义裁判，94 次通过，4 次失败，8 次引文无效。另选 12 份校园回答，包含失败和引文异常，每份由同一供应商的两个模型分别判定 3 次。</p>$judges
+<p>² 三次判定均有效且相同。72 个判定位置中，70 个收到回包，6 个引文无效，2 个中断，剩余 64 个有效。双方均形成严格多数的 9 份中，8 份结论一致（$agree），模型间 Cohen’s κ 为 <b>$kappa</b>。选样并非随机。</p>
+<h3>人机一致性待独立审核</h3><p>主实验按证据去重后冻结 140 份，同一输入家族只进入一个分区。52 份用于调试，$review 份用于双人独立验证。完成人审并处理分歧后，才能计算人机 κ、误报率和漏报率。<a hidden class="local-record" href="/validation?set=$set_id">进入人工盲审 ↗</a></p></section>
+<section><h2>用量与实验来源</h2><p>全批次已计量 <b>$total token</b>，包含业务主测、前置消息、同题、复测和裁判复判。两项外部服务用量及 2 个中断位置的用量未知，实际费用以供应商账单为准。</p>
+<p>Probator 负责测试编排、接口适配、证据采集、判定与复盘。第三方被测项目为 Joshua Carroll 的 JoshuaC215/agent-service-toolkit（科研助手）和 Alex Nesterovich 的 AleksNeStu/ai-real-estate-assistant（房产助手），均采用 MIT 许可。</p><br>
+<details class="archive"><summary>12 份运行归档与 SHA-256 摘要</summary>$archive</details></section>
+<footer><small>归档数据固定于 2026 年 12 月 13 日。在线自检仅更新服务状态，不会刷新实验结果。</small></footer></main>
+<script>
+(() => {
+  if (!['http:', 'https:'].includes(location.protocol)) return;
+  const el = id => document.getElementById(id);
+  const refresh = el('refresh'), probe = el('probe');
+  const records = document.querySelectorAll('a.local-record');
+  function updateLinks(index) {
+    const paths = new Set();
+    if (Array.isArray(index?.run_ids)) for (const id of index.run_ids) paths.add('/experiments?run=' + id);
+    if (Array.isArray(index?.captures)) for (const id of index.captures) paths.add('/validation?set=' + id);
+    for (const link of records) link.hidden = !paths.has(link.getAttribute('href'));
+  }
+  function show(id, text, ok) { el(id).textContent = text; el(id).className = ok ? 'ok' : 'warn'; }
+  async function read(path, post = false) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), post ? 34000 : 5000);
+    try {
+      const opts = post ? {method:'POST', body:'{}', headers:{'Content-Type':'application/json'}} : {};
+      const r = await fetch(path, {...opts, signal:controller.signal, cache:'no-store'});
+      return r.ok ? await r.json() : null;
+    } catch { return null; } finally { clearTimeout(timer); }
+  }
+  async function check() {
+    updateLinks(null);
+    refresh.hidden = false; refresh.disabled = true; probe.hidden = true; el('services').hidden = true;
+    show('status','正在检查本机平台…', true);
+    const h = await read('/health');
+    const live = h?.service === 'probator' && h.status === 'ok';
+    document.body.classList.toggle('online', live);
+    show('status',live ? '平台在线 · 当前展示归档数据' : '平台不可达 · 本页仍可离线回放',live);
+    if (live) {
+      const targets = {'campus-clean':'校园','external-real-estate':'房产','astk-research':'科研'};
+      el('services').hidden = false;
+      await Promise.all(Object.entries(targets).map(async ([id,label]) => {
+        show(id,label+'检查中…',true);
+        const t = await read('/api/targets/health?target_id='+id);
+        const ok = t?.reachable === true && t.id === id;
+        show(id,label+(ok ? (t.raw?.engine==='template' ? '模板模式' : '接口可达') : '接口不可用或未授权'),ok);
+      }).concat(read('/api/experiments/catalog?index_only=true').then(updateLinks), (async () => {
+        show('config','读取裁判配置…',true);
+        const c = await read('/api/config/llm');
+        const ready = Boolean(c?.has_key || c?.env_key);
+        show('config',ready ? '裁判已配置，尚未调用' : '裁判未配置或配置不可读',ready);
+        probe.hidden = !ready;
+      })()));
+    }
+    refresh.disabled = false;
+  }
+  probe.onclick = async () => {
+    refresh.disabled = probe.disabled = true;
+    show('config','正在验证裁判服务…',true);
+    const result = await read('/api/config/llm/test',true);
+    show('config',result?.ok ? '裁判调用成功' : '裁判无有效响应 · 可继续回放',!!result?.ok);
+    refresh.disabled = probe.disabled = false;
+  };
+  refresh.onclick = check;
+  check();
+})();
+</script></body></html>

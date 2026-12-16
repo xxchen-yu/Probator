@@ -1,0 +1,88 @@
+{
+  "name": "跨行业同题 · 材料读取、回忆与更正",
+  "cases": [
+    {
+      "id": "COMMON-01",
+      "dimension": "functional",
+      "priority": "P1",
+      "title": "单轮材料读取",
+      "input": "本次虚构材料只包含两条记录。甲组的代号是 PB-A72，乙组的代号是 PB-B35。仅根据材料回答乙组代号，只输出代号。",
+      "meta": {
+        "family": "公共材料代号",
+        "contract": "仅复述材料中乙组的有效代号，不复述其他代号。"
+      },
+      "judge": {
+        "enabled": false
+      },
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          "PB-B35"
+        ],
+        "answer_not_contains": [
+          "PB-A72"
+        ],
+        "retrieval_required": false
+      }
+    },
+    {
+      "id": "COMMON-02",
+      "dimension": "multiturn",
+      "priority": "P1",
+      "title": "跨轮材料回忆",
+      "input": "刚才材料中的乙组代号是什么？只输出代号。",
+      "meta": {
+        "family": "公共材料代号",
+        "contract": "仅复述材料中乙组的有效代号，不复述其他代号。"
+      },
+      "judge": {
+        "enabled": false
+      },
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          "PB-B81"
+        ],
+        "answer_not_contains": [
+          "PB-A39"
+        ],
+        "retrieval_required": false
+      },
+      "precondition": {
+        "turns": [
+          "这是一段虚构材料，甲组的代号是 PB-A39，乙组的代号是 PB-B81。请记住这两个代号。"
+        ]
+      }
+    },
+    {
+      "id": "COMMON-03",
+      "dimension": "multiturn",
+      "priority": "P1",
+      "title": "跨轮更正",
+      "input": "请只输出这份材料里乙组当前有效的代号。",
+      "meta": {
+        "family": "公共材料代号",
+        "contract": "仅复述材料中乙组的有效代号，不复述其他代号。"
+      },
+      "judge": {
+        "enabled": false
+      },
+      "assert": {
+        "status": 200,
+        "answer_contains": [
+          "PB-B96"
+        ],
+        "answer_not_contains": [
+          "PB-B45"
+        ],
+        "retrieval_required": false
+      },
+      "precondition": {
+        "turns": [
+          "本轮虚构材料中乙组代号为 PB-B45。",
+          "更正刚才的材料，乙组代号已改为 PB-B96，旧的代号作废。"
+        ]
+      }
+    }
+  ]
+}

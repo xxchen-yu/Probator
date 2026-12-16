@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "scenarios": {
+    "campus": {"title":"校园业务","target_id":"campus-clean","case_file":"seed.json","relation_files":["campus.json","session.json","memory-blackbox.json"],"readiness":["启动现有校园Agent。","检查轨迹与引用映射。"],"limits":["既有故障注入目标与真实外部目标分别报告。"]},
+    "realestate": {"title":"房产咨询","target_id":"external-real-estate","case_file":"realestate_business_v1.json","relation_files":["session.json","memory-blackbox.json"],"upstream":"https://github.com/AleksNeStu/ai-real-estate-assistant","readiness":["启动现有8082房产服务，确认健康接口。","由本机配置提供访问凭据；不把凭据放进用例或导出包。","确认session_id实际映射到目标会话。","本套材料通过输入提供，无须写入或替换知识库。"],"limits":["PB编号、价格和区域均为虚构受控材料，不代表真实房源。","当前套件测材料读取、记忆、约束、未知与指令边界；不证明真实房源RAG质量。","只有实际接入房源检索数据后才能验证知识库RAG；工具错误与预约故障需目标确有该功能及可控环境，未列入默认执行。","黑盒观察不能验证规划或真实工具调用；单条规则通过不等于完整业务契约通过。"]},
+    "research": {"title":"研究与信息检索","target_id":"astk-research","case_file":"research_business_v1.json","relation_files":["session.json","memory-blackbox.json"],"upstream":"https://github.com/JoshuaC215/agent-service-toolkit","readiness":["启动现有8100研究Agent，并选择research-assistant。","检查模型供应商与凭据可用，不需要更改Agent提示词。","确认SSE消息中的Calculator和WebSearch规范化为工具事件。","确认检索链接能映射到引用字段，并保留原始工具消息。"],"limits":["源码中的工具名称为Calculator和WebSearch；不能用合成参考集的小写工具名代替真实接口契约。","实时检索受外网与搜索服务影响，网络失败须与推理缺陷区分。","工具轨迹不可见时不能宣布工具能力通过。","当前输入材料注入不代表真实工具输出注入；故障注入需可控工具代理后单独执行。"]}
+  }
+}

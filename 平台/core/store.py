@@ -3,18 +3,25 @@
 from __future__ import annotations
 
 import json
+import copy
 import os
 import shutil
+import tempfile
+import threading
 import time
 import uuid
 from datetime import datetime
+from urllib.parse import urlsplit, urlunsplit
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CASES_DIR = os.path.join(BASE_DIR, "cases")
 RUNS_DIR = os.path.join(BASE_DIR, "runs")
+RUN_PROGRESS_DIR = os.path.join(RUNS_DIR, ".jobs")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 # 模型凭据单独存放，不进 config.json，也不随作品一起打包
 SECRETS_PATH = os.path.join(BASE_DIR, ".secrets.json")
+TARGET_SECRETS_PATH = os.path.join(BASE_DIR, ".target-secrets.json")
+_WRITE_LOCK = threading.RLock()
 
 DEFAULT_CASE_FILE = "seed.json"
 
@@ -26,13 +33,17 @@ DEFAULT_LLM = {
 
 
 def load_secrets():
-    data = _read_json(SECRETS_PATH, {})
-    if not isinstance(data, dict):
-        data = {}
+    """可只读复用已有模型配置；界面保存仍写入本平台的本机文件。"""
+    source = os.getenv("PROBATOR_MODEL_CONFIG")
+    shared = _read_json(source, {}) if source else {}
+    local = _read_json(SECRETS_PATH, {})
     merged = dict(DEFAULT_LLM)
-    for key in merged:
-        if data.get(key):
-            merged[key] = data[key]
+    for data in (shared, local):
+        if not isinstance(data, dict):
+            continue
+        for key in merged:
+            if isinstance(data.get(key), str) and (data[key] or key == "api_key"):
+                merged[key] = data[key]
     return merged
 
 
@@ -80,7 +91,7 @@ def public_llm_config():
     secrets = load_secrets()
     key = secrets.get("api_key") or ""
     return {
-        "api_url": secrets.get("api_url") or DEFAULT_LLM["api_url"],
+        "api_url": public_url(secrets.get("api_url") or DEFAULT_LLM["api_url"]),
         "model": secrets.get("model") or DEFAULT_LLM["model"],
         "has_key": bool(key),
         "key_hint": (key[:5] + "…" + key[-4:]) if len(key) >= 12 else ("已设置" if key else ""),
@@ -97,6 +108,7 @@ DEFAULT_CONFIG = {
             "base_url": "http://127.0.0.1:8000",
             "chat_path": "/chat",
             "reset_path": "/reset",
+            "state_path": "/ticket-state",
             "timeout": 60,
             "headers": {},
             "request_template": {"message": "{message}", "session_id": "{session_id}"},
@@ -186,10 +198,29 @@ def _read_json(path, default):
 
 def _write_json(path, value):
     _ensure_dirs()
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as file:
-        json.dump(value, file, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(
+        prefix=os.path.basename(path) + ".", suffix=".tmp", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            json.dump(value, file, ensure_ascii=False, indent=2)
+            file.flush()
+            os.fsync(file.fileno())
+        # Windows can briefly keep the destination open while another writer
+        # replaces it. Serialize local writers and retry the cross-process case.
+        for attempt in range(8):
+            try:
+                with _WRITE_LOCK:
+                    os.replace(temporary, path)
+                break
+            except PermissionError:
+                if attempt == 7:
+                    raise
+                time.sleep(0.01 * (attempt + 1))
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 # ---------------------------------------------------------------- 用例集
@@ -211,6 +242,8 @@ def list_case_files():
             "file": name,
             "name": meta_name,
             "count": len(data) if isinstance(data, list) else 0,
+            "dimensions": sorted({str(c.get("dimension") or "functional")
+                                  for c in data if isinstance(c, dict)}) if isinstance(data, list) else [],
             "size": os.path.getsize(path),
             "updated_at": datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y-%m-%d %H:%M:%S"),
         })
@@ -267,6 +300,18 @@ def upsert_cases(new_cases, name=DEFAULT_CASE_FILE):
 
 # ---------------------------------------------------------------- 配置
 
+def _campus_endpoint():
+    # The Windows launcher can run the bundled fixture on a temporary port.
+    port = os.getenv("PROBATOR_CAMPUS_PORT", "")
+    if port.isascii() and port.isdigit() and len(port) <= 5 and 1 <= int(port) <= 65535:
+        return "http://127.0.0.1:%d" % int(port)
+    return None
+
+
+_CAMPUS_IDS = {"campus-clean", "campus-blackbox"}
+_CAMPUS_DEFAULT = "http://127.0.0.1:8000"
+
+
 def load_config():
     config = json.loads(json.dumps(DEFAULT_CONFIG))
     stored = _read_json(CONFIG_PATH, {})
@@ -275,12 +320,121 @@ def load_config():
             config[key].update(value)
         else:
             config[key] = value
+    endpoint = _campus_endpoint()
+    if endpoint:
+        for target in config.get("targets") or []:
+            if target.get("id") in _CAMPUS_IDS and target.get("base_url") == _CAMPUS_DEFAULT:
+                target["base_url"] = endpoint
+    private = _read_json(TARGET_SECRETS_PATH, {})
+    if isinstance(private, dict):
+        for target in config.get("targets") or []:
+            headers = private.get(target.get("id"))
+            if isinstance(headers, dict):
+                target["headers"] = copy.deepcopy(headers)
     return config
 
 
 def save_config(config):
-    _write_json(CONFIG_PATH, config)
+    # Configuration can be versioned; target credentials must stay local.
+    safe = copy.deepcopy(config)
+    endpoint = _campus_endpoint()
+    if endpoint and endpoint != _CAMPUS_DEFAULT:
+        # Preserve the saved address on a UI round trip, including edits to unrelated targets.
+        stored = _read_json(CONFIG_PATH, {})
+        originals = {t.get("id"): t.get("base_url") for t in stored.get("targets", DEFAULT_CONFIG["targets"]) or []}
+        for target in safe.get("targets") or []:
+            tid = target.get("id")
+            if tid in _CAMPUS_IDS and originals.get(tid) == _CAMPUS_DEFAULT and target.get("base_url") == endpoint:
+                target["base_url"] = _CAMPUS_DEFAULT
+    private = _read_json(TARGET_SECRETS_PATH, {})
+    private = private if isinstance(private, dict) else {}
+    for target in safe.get("targets") or []:
+        tid = target.get("id")
+        if "headers" not in target or not tid:
+            continue
+        headers = target["headers"] or {}
+        if any(str(value or "").strip() for value in headers.values()):
+            private[tid] = headers
+        else:
+            private.pop(tid, None)
+        target["headers"] = {}
+    if private or os.path.exists(TARGET_SECRETS_PATH):
+        _write_json(TARGET_SECRETS_PATH, private)
+    _write_json(CONFIG_PATH, safe)
     return config
+
+
+def public_target(target):
+    """浏览器需要接入结构，不需要取得目标的鉴权值。"""
+    safe = copy.deepcopy(target)
+    if "base_url" in safe:
+        safe["base_url"] = public_url(safe.get("base_url"))
+    safe["has_headers"] = any(str(value or "").strip() for value in safe.pop("headers", {}).values())
+    return safe
+
+
+def public_url(value):
+    """Expose a URL without userinfo, query parameters, or fragments.
+
+    Credentials must be sent via headers or local secret storage. Query strings
+    are omitted from public responses and persisted run metadata because they
+    are a common accidental place for API keys and signed tokens.
+    """
+    raw = str(value or "").strip()
+    if not raw:
+        return raw
+    try:
+        parsed = urlsplit(raw)
+        if parsed.scheme and parsed.netloc:
+            host = parsed.hostname or ""
+            if ":" in host and not host.startswith("["):
+                host = "[" + host + "]"
+            if parsed.port is not None:
+                host += ":" + str(parsed.port)
+            return urlunsplit((parsed.scheme, host, parsed.path, "", ""))
+    except ValueError:
+        pass
+    # Keep malformed/local URLs useful while still removing obvious secrets.
+    return raw.split("#", 1)[0].split("?", 1)[0].rsplit("@", 1)[-1]
+
+
+def public_config(config):
+    safe = copy.deepcopy(config)
+    safe["targets"] = [public_target(target) for target in config.get("targets") or []]
+    judge = safe.setdefault("judge", {})
+    if "api_url" in judge:
+        judge["api_url"] = public_url(judge.get("api_url"))
+    judge["has_key"] = bool(
+        judge.pop("api_key", None) or load_secrets().get("api_key")
+        or os.getenv(judge.get("api_key_env") or "JUDGE_API_KEY") or os.getenv("MODEL_API_KEY")
+    )
+    return safe
+
+
+def update_public_config(payload):
+    """脱敏配置可往返保存；缺省凭据保留，显式空值清除。"""
+    current = load_config()
+    updated = copy.deepcopy(payload)
+    if isinstance(updated.get("judge"), dict):
+        judge = updated["judge"]
+        judge.pop("has_key", None)
+        existing = current.get("judge") or {}
+        if "api_key" not in judge and "api_key" in existing:
+            judge["api_key"] = existing["api_key"]
+    for target in updated.get("targets") or []:
+        target.pop("has_headers", None)
+        existing = select_target(current, target.get("id"))
+        if "headers" not in target and existing and "headers" in existing:
+            target["headers"] = copy.deepcopy(existing["headers"])
+    return save_config(updated)
+
+
+def select_target(config, target_id=None, *, allow_default=False):
+    """显式 ID 必须精确匹配；只有调用方允许且未指定 ID 时才取默认目标。"""
+    targets = config.get("targets") or []
+    if target_id in (None, ""):
+        return targets[0] if allow_default and targets else None
+    return next((target for target in targets if target.get("id") == target_id), None)
 
 
 # ---------------------------------------------------------------- 运行记录删除
@@ -376,15 +530,16 @@ def guess_response_map(raw):
                 best = key
         answer = best
 
+    paths = _flatten_paths(raw)
     return {
         "answer": answer,
         "trace": pick(TRACE_KEYS),
         "citations": pick(CITATION_KEYS),
-        "paths": _flatten_paths(raw),
+        "paths": paths,
         "candidates": {
-            "answer": _flatten_paths(raw),
-            "trace": _flatten_paths(raw),
-            "citations": _flatten_paths(raw),
+            "answer": paths,
+            "trace": paths,
+            "citations": paths,
         },
     }
 
@@ -436,6 +591,43 @@ def save_run(run):
     return run_id
 
 
+def save_run_progress(progress):
+    """Persist a lightweight checkpoint so a restarted service can report interruption."""
+    run_id = str((progress or {}).get("run_id") or "")
+    if not run_id or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for ch in run_id):
+        raise ValueError("无效的 run_id")
+    os.makedirs(RUN_PROGRESS_DIR, exist_ok=True)
+    _write_json(os.path.join(RUN_PROGRESS_DIR, run_id + ".json"), progress)
+
+
+def load_run_progress(run_id):
+    """Load a checkpoint; work that was active in a previous process is never resumed."""
+    safe = str(run_id or "")
+    if not safe or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for ch in safe):
+        return None
+    path = os.path.join(RUN_PROGRESS_DIR, safe + ".json")
+    value = _read_json(path, None)
+    if not isinstance(value, dict) or value.get("run_id") != safe:
+        return None
+    if value.get("status") in ("starting", "running"):
+        value["status"] = "interrupted"
+        value["error"] = "平台服务重启导致任务中断；已完成进度仅供参考，不能作为完整测试结论。"
+        value["restored"] = True
+    return value
+
+
+def delete_run_progress(run_id):
+    safe = "".join(ch for ch in str(run_id or "") if ch.isalnum() or ch in "-_")
+    if not safe or safe != run_id:
+        return False
+    path = os.path.join(RUN_PROGRESS_DIR, safe + ".json")
+    try:
+        os.remove(path)
+        return True
+    except FileNotFoundError:
+        return False
+
+
 def load_run(run_id):
     safe = "".join(ch for ch in run_id if ch.isalnum() or ch in "-_")
     path = os.path.join(RUNS_DIR, safe + ".json")
@@ -460,6 +652,7 @@ def list_runs(limit=30):
             "total": summary.get("total"),
             "passed": summary.get("passed"),
             "flaky": summary.get("flaky"),
+            "incomplete": summary.get("incomplete", 0),
             "pass_rate": summary.get("pass_rate"),
             "score": summary.get("score"),
         })
@@ -490,6 +683,8 @@ def is_usable_baseline(run):
     if health and health.get("reachable") is False:
         return False
     summary = run.get("summary") or {}
+    if summary.get("incomplete") or summary.get("stopped_early"):
+        return False
     try:
         total = int(summary.get("total") or len(run.get("results") or []))
     except (TypeError, ValueError):
