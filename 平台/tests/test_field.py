@@ -15,7 +15,7 @@ class FieldTests(unittest.TestCase):
         self.folder = Path(temp.name)
 
     def test_interrupt_is_not_a_success(self):
-        with patch('urllib.request.urlopen') as request, model_api.measure() as usage:
+        with patch('core.model_api.open_url') as request, model_api.measure() as usage:
             request.return_value.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b'x')
             with self.assertRaises(urllib.error.URLError):
                 model_api.request_model('http://localhost/test', {}, '')

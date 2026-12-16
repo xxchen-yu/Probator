@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from fastapi.testclient import TestClient
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from core import store
 import server
@@ -50,13 +52,42 @@ class StoreTests(unittest.TestCase):
             self.assertTrue(server.get_meta()["judge_enabled"])
             self.assertTrue(server.post_run({})["use_judge"])
 
-    def test_platform_token_is_bootstrapped_as_http_only_page_cookie(self):
+    def test_platform_token_never_leaks_to_anonymous_cookie_or_api(self):
         with patch.object(server, "PLATFORM_TOKEN", "local-only-token"):
-            response = server.index()
-        cookie = response.headers.get("set-cookie", "")
-        self.assertIn("platform_token=local-only-token", cookie)
-        self.assertIn("HttpOnly", cookie)
-        self.assertIn("SameSite=strict", cookie)
+            client = TestClient(server.app)
+            page = client.get("/", follow_redirects=False)
+            self.assertEqual(page.status_code, 401)
+            self.assertNotIn("set-cookie", page.headers)
+            self.assertNotIn("local-only-token", page.text)
+            self.assertEqual(client.get("/api/meta").status_code, 401)
+            self.assertEqual(client.get("/health").status_code, 200)
+            self.assertEqual(client.get("/static/icons.js").status_code, 200)
+            self.assertEqual(client.get("/static/field.html").status_code, 401)
+            client.cookies.set("platform_session", "local-only-token")
+            self.assertEqual(client.get("/api/meta").status_code, 401)
+
+    def test_platform_token_login_issues_signed_session_cookie(self):
+        with patch.object(server, "PLATFORM_TOKEN", "local-only-token"):
+            client = TestClient(server.app)
+            bad = client.post("/auth/session", json={"token": "wrong"})
+            self.assertEqual(bad.status_code, 401)
+            self.assertNotIn("set-cookie", bad.headers)
+            good = client.post("/auth/session", json={"token": "local-only-token", "next": "/"})
+            self.assertEqual(good.status_code, 200)
+            cookie = good.headers.get("set-cookie", "")
+            self.assertIn("platform_session=", cookie)
+            self.assertNotIn("local-only-token", cookie)
+            self.assertIn("HttpOnly", cookie)
+            self.assertIn("SameSite=strict", cookie)
+            self.assertEqual(client.get("/api/meta").status_code, 200)
+            self.assertEqual(client.get("/").status_code, 200)
+            raw = TestClient(server.app)
+            self.assertEqual(raw.get("/api/meta", headers={
+                "X-Platform-Token": "local-only-token",
+            }).status_code, 200)
+            self.assertEqual(raw.get("/api/meta", headers={
+                "X-Platform-Token": "wrong",
+            }).status_code, 401)
 
     def test_atomic_json_writes_are_safe_for_concurrent_callers(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -101,8 +132,10 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(config["targets"][0]["headers"]["Authorization"], "target-secret")
 
     def test_public_config_round_trip_preserves_omitted_credentials_and_explicit_clear(self):
-        config = {"targets": [{"id": "test", "headers": {"X-API-Key": "target-secret"}}],
-                  "judge": {"api_key": "judge-secret"}}
+        config = {"targets": [{"id": "test", "base_url": "http://127.0.0.1:9000",
+                               "headers": {"X-API-Key": "target-secret"}}],
+                  "judge": {"api_url": "https://api.example.test/v1/chat/completions",
+                            "api_key": "judge-secret"}}
         with patch.object(store, "load_config", return_value=config), \
                 patch.object(store, "save_config", side_effect=lambda value: value) as save:
             safe = store.public_config(config)
@@ -115,6 +148,40 @@ class StoreTests(unittest.TestCase):
             server.post_config(safe)
             self.assertEqual(save.call_args.args[0]["targets"][0]["headers"], {})
             self.assertEqual(save.call_args.args[0]["judge"]["api_key"], "")
+
+    def test_public_config_does_not_reuse_credentials_after_origin_change(self):
+        config = {
+            "targets": [{"id": "test", "base_url": "http://127.0.0.1:9000",
+                         "headers": {"X-API-Key": "target-secret"}}],
+            "judge": {"api_url": "https://api.example.test/v1/chat/completions",
+                      "api_key": "judge-secret"},
+            "runner": {"samples": 1},
+        }
+        with patch.object(store, "load_config", return_value=config), \
+                patch.object(store, "save_config", side_effect=lambda value: value) as save:
+            public = store.public_config(config)
+            public["targets"][0]["base_url"] = "http://127.0.0.1:9001"
+            public["judge"]["api_url"] = "https://other.example.test/v1/chat/completions"
+            server.post_config(public)
+            saved = save.call_args.args[0]
+            self.assertEqual(saved["targets"][0]["headers"], {})
+            self.assertEqual(saved["judge"]["api_key"], "")
+
+    def test_config_validation_rejects_unknown_fields_and_unsafe_urls(self):
+        bad_payloads = [
+            {"targets": [{"id": "x", "base_url": "http://127.0.0.1:9000"}], "extra": {}},
+            {"targets": [{"id": "x", "base_url": "http://127.0.0.1:9000",
+                          "chat_path": "https://evil.example/chat"}]},
+            {"targets": [{"id": "x", "base_url": "http://user:pass@127.0.0.1:9000"}]},
+            {"targets": [{"id": "x", "base_url": "http://127.0.0.1:9000",
+                          "headers": {"X-API-Key": 123}}]},
+            {"judge": {"api_url": "file:///etc/passwd"}},
+            {"runner": {"concurrency": True}},
+        ]
+        for payload in bad_payloads:
+            with self.subTest(payload=payload), self.assertRaises(Exception) as error:
+                server.post_config(payload)
+            self.assertEqual(error.exception.status_code, 400)
 
     def test_shared_model_config_is_read_only_and_local_clear_takes_precedence(self):
         with tempfile.TemporaryDirectory() as directory:

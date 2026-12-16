@@ -19,6 +19,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import uuid
 
 from . import runner
@@ -169,14 +170,35 @@ def stratified_sample(cases, limit):
 
 
 CALIB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "calibrations")
+_CALIB_ID_RE = re.compile(r"calib-[a-f0-9]{8}\Z")
+
+
+def valid_snapshot_id(run_id):
+    return bool(_CALIB_ID_RE.fullmatch(str(run_id or "")))
+
+
+def _snapshot_path(run_id):
+    raw = str(run_id or "")
+    if not valid_snapshot_id(raw):
+        return None
+    root = os.path.realpath(CALIB_DIR)
+    candidate = os.path.realpath(os.path.join(root, raw + ".json"))
+    try:
+        if os.path.commonpath((root, candidate)) != root:
+            return None
+    except ValueError:
+        return None
+    return candidate if os.path.dirname(candidate) == root else None
 
 
 def _save_snapshot(run_id, payload):
     """每完成一个变异体就落盘一次，服务重启也不丢进度。"""
+    path = _snapshot_path(run_id)
+    if not path:
+        return
     try:
         if not os.path.isdir(CALIB_DIR):
             os.makedirs(CALIB_DIR)
-        path = os.path.join(CALIB_DIR, "%s.json" % run_id)
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, ensure_ascii=False, indent=2)
     except OSError:
@@ -184,8 +206,8 @@ def _save_snapshot(run_id, payload):
 
 
 def load_snapshot(run_id):
-    path = os.path.join(CALIB_DIR, "%s.json" % run_id)
-    if not os.path.exists(path):
+    path = _snapshot_path(run_id)
+    if not path or not os.path.isfile(path):
         return None
     try:
         with open(path, encoding="utf-8") as handle:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import copy
+import math
 import os
 import shutil
 import tempfile
@@ -12,6 +13,8 @@ import time
 import uuid
 from datetime import datetime
 from urllib.parse import urlsplit, urlunsplit
+
+from .security import same_origin, validate_target_path, validate_target_url
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CASES_DIR = os.path.join(BASE_DIR, "cases")
@@ -180,6 +183,161 @@ DEFAULT_CONFIG = {
     "runner": {"concurrency": 4, "retry": 1, "case_timeout": 90, "stop_on_fail": False, "samples": 1},
 }
 
+_CONFIG_FIELDS = {"targets", "judge", "runner"}
+_TARGET_FIELDS = {
+    "id", "name", "type", "base_url", "chat_path", "reset_path", "state_path",
+    "health_path", "timeout", "headers", "request_template", "response_map",
+    "trace_fields", "trace_from_messages", "trace_normalizer", "stream_mode",
+    "sse_map", "capabilities", "expected_fault_profile", "actual_fault_profile",
+    "fault_profile", "secret_markers", "model", "temperature", "api_key",
+}
+_JUDGE_FIELDS = {
+    "enabled", "provider", "api_url", "model", "api_key_env", "api_key",
+    "timeout", "temperature",
+}
+_RUNNER_FIELDS = {"concurrency", "retry", "case_timeout", "stop_on_fail", "samples"}
+
+
+def _positive_timeout(value, label):
+    if isinstance(value, bool):
+        raise ValueError("%s 须大于 0 且不超过 600 秒" % label)
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError("%s 须大于 0 且不超过 600 秒" % label)
+    if not math.isfinite(number) or number <= 0 or number > 600:
+        raise ValueError("%s 须大于 0 且不超过 600 秒" % label)
+    return number
+
+
+def validate_config(config):
+    """Validate persisted configuration and reject unknown fields."""
+    if not isinstance(config, dict):
+        raise ValueError("配置必须是对象")
+    unknown = sorted(set(config) - _CONFIG_FIELDS)
+    if unknown:
+        raise ValueError("配置包含未知字段：%s" % "、".join(map(str, unknown)))
+    out = copy.deepcopy(config)
+    if "targets" in out:
+        targets = out["targets"]
+        if not isinstance(targets, list):
+            raise ValueError("targets 必须是数组")
+        seen = set()
+        for target in targets:
+            if not isinstance(target, dict):
+                raise ValueError("目标配置必须是对象")
+            unknown = sorted(set(target) - _TARGET_FIELDS)
+            if unknown:
+                raise ValueError("目标配置包含未知字段：%s" % "、".join(map(str, unknown)))
+            target_id = target.get("id")
+            if not isinstance(target_id, str) or not target_id.strip() or len(target_id) > 120:
+                raise ValueError("每个目标必须有有效 id")
+            target_id = target_id.strip()
+            if target_id in seen:
+                raise ValueError("目标 id 重复：%s" % target_id)
+            seen.add(target_id)
+            target["id"] = target_id
+            try:
+                target["base_url"] = validate_target_url(target.get("base_url"))
+            except ValueError as exc:
+                raise ValueError("目标 %s 的接口地址无效：%s" % (target_id, exc)) from exc
+            for key in ("chat_path", "reset_path", "state_path", "health_path"):
+                if key not in target or target[key] is None:
+                    continue
+                raw_path = target[key]
+                if not isinstance(raw_path, str):
+                    raise ValueError("目标 %s 的 %s 必须是字符串" % (target_id, key))
+                if not raw_path.strip():
+                    target[key] = ""
+                    continue
+                try:
+                    target[key] = validate_target_path(raw_path)
+                except ValueError as exc:
+                    raise ValueError("目标 %s 的 %s 无效：%s" % (target_id, key, exc)) from exc
+            if "headers" in target:
+                headers = target["headers"]
+                if not isinstance(headers, dict) or any(
+                        not isinstance(key, str) or not isinstance(value, str)
+                        for key, value in headers.items()):
+                    raise ValueError("目标 %s 的 headers 必须是字符串键值对象" % target_id)
+            for key in ("request_template", "response_map", "sse_map", "capabilities"):
+                if key in target and not isinstance(target[key], dict):
+                    raise ValueError("目标 %s 的 %s 必须是对象" % (target_id, key))
+            for key in ("trace_fields", "secret_markers"):
+                if key in target and not isinstance(target[key], list):
+                    raise ValueError("目标 %s 的 %s 必须是数组" % (target_id, key))
+            if "timeout" in target:
+                target["timeout"] = _positive_timeout(target["timeout"], "目标 %s 的超时" % target_id)
+            if "type" in target and target["type"] not in ("http_json", "openai_compat"):
+                raise ValueError("目标 %s 的类型无效" % target_id)
+            if "trace_from_messages" in target and not isinstance(target["trace_from_messages"], bool):
+                raise ValueError("目标 %s 的 trace_from_messages 必须是布尔值" % target_id)
+            for key in ("name", "stream_mode", "trace_normalizer", "expected_fault_profile",
+                        "actual_fault_profile", "fault_profile", "model"):
+                if key in target and not isinstance(target[key], str):
+                    raise ValueError("目标 %s 的 %s 必须是字符串" % (target_id, key))
+            if "api_key" in target and not isinstance(target["api_key"], str):
+                raise ValueError("目标 %s 的 api_key 必须是字符串" % target_id)
+            if "temperature" in target:
+                try:
+                    temperature = float(target["temperature"])
+                except (TypeError, ValueError):
+                    raise ValueError("目标 %s 的 temperature 必须是有限数值" % target_id)
+                if isinstance(target["temperature"], bool) or not math.isfinite(temperature):
+                    raise ValueError("目标 %s 的 temperature 必须是有限数值" % target_id)
+                target["temperature"] = temperature
+    if "judge" in out:
+        judge = out["judge"]
+        if not isinstance(judge, dict):
+            raise ValueError("judge 必须是对象")
+        unknown = sorted(set(judge) - _JUDGE_FIELDS)
+        if unknown:
+            raise ValueError("judge 包含未知字段：%s" % "、".join(map(str, unknown)))
+        if "api_url" in judge:
+            raw_url = judge["api_url"]
+            if not isinstance(raw_url, str):
+                raise ValueError("judge.api_url 必须是字符串")
+            if raw_url.strip():
+                try:
+                    judge["api_url"] = validate_target_url(raw_url)
+                except ValueError as exc:
+                    raise ValueError("judge.api_url 无效：%s" % exc) from exc
+            else:
+                judge["api_url"] = ""
+        if "api_key" in judge and not isinstance(judge["api_key"], str):
+            raise ValueError("judge.api_key 必须是字符串")
+        if "enabled" in judge and not isinstance(judge["enabled"], bool):
+            raise ValueError("judge.enabled 必须是布尔值")
+        if "timeout" in judge:
+            judge["timeout"] = _positive_timeout(judge["timeout"], "judge.timeout")
+        if "temperature" in judge:
+            try:
+                temperature = float(judge["temperature"])
+            except (TypeError, ValueError):
+                raise ValueError("judge.temperature 必须是有限数值")
+            if isinstance(judge["temperature"], bool) or not math.isfinite(temperature):
+                raise ValueError("judge.temperature 必须是有限数值")
+            judge["temperature"] = temperature
+        for key in ("provider", "model", "api_key_env"):
+            if key in judge and not isinstance(judge[key], str):
+                raise ValueError("judge.%s 必须是字符串" % key)
+    if "runner" in out:
+        runner = out["runner"]
+        if not isinstance(runner, dict):
+            raise ValueError("runner 必须是对象")
+        unknown = sorted(set(runner) - _RUNNER_FIELDS)
+        if unknown:
+            raise ValueError("runner 包含未知字段：%s" % "、".join(map(str, unknown)))
+        for key, minimum, maximum in (("concurrency", 1, 64), ("retry", 0, 10), ("samples", 1, 50)):
+            if key in runner and (
+                    type(runner[key]) is not int or not minimum <= runner[key] <= maximum):
+                raise ValueError("runner.%s 必须是 %d-%d 的整数" % (key, minimum, maximum))
+        if "case_timeout" in runner:
+            runner["case_timeout"] = _positive_timeout(runner["case_timeout"], "runner.case_timeout")
+        if "stop_on_fail" in runner and not isinstance(runner["stop_on_fail"], bool):
+            raise ValueError("runner.stop_on_fail 必须是布尔值")
+    return out
+
 
 def _ensure_dirs():
     for path in (CASES_DIR, RUNS_DIR):
@@ -336,6 +494,7 @@ def load_config():
 
 def save_config(config):
     # Configuration can be versioned; target credentials must stay local.
+    config = validate_config(config)
     safe = copy.deepcopy(config)
     endpoint = _campus_endpoint()
     if endpoint and endpoint != _CAMPUS_DEFAULT:
@@ -413,6 +572,8 @@ def public_config(config):
 
 def update_public_config(payload):
     """脱敏配置可往返保存；缺省凭据保留，显式空值清除。"""
+    if not isinstance(payload, dict):
+        raise ValueError("配置必须是对象")
     current = load_config()
     updated = copy.deepcopy(payload)
     if isinstance(updated.get("judge"), dict):
@@ -420,13 +581,22 @@ def update_public_config(payload):
         judge.pop("has_key", None)
         existing = current.get("judge") or {}
         if "api_key" not in judge and "api_key" in existing:
-            judge["api_key"] = existing["api_key"]
+            defaults = DEFAULT_CONFIG.get("judge") or {}
+            old_url = existing.get("api_url") or defaults.get("api_url")
+            new_url = judge.get("api_url") or defaults.get("api_url")
+            judge["api_key"] = existing["api_key"] if same_origin(old_url, new_url) else ""
     for target in updated.get("targets") or []:
+        if not isinstance(target, dict):
+            continue
         target.pop("has_headers", None)
         existing = select_target(current, target.get("id"))
         if "headers" not in target and existing and "headers" in existing:
-            target["headers"] = copy.deepcopy(existing["headers"])
-    return save_config(updated)
+            target["headers"] = (
+                copy.deepcopy(existing["headers"])
+                if same_origin(existing.get("base_url"), target.get("base_url"))
+                else {}
+            )
+    return save_config(validate_config(updated))
 
 
 def select_target(config, target_id=None, *, allow_default=False):

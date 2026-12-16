@@ -82,6 +82,26 @@ def validate_target_url(value):
     return raw.rstrip("/")
 
 
+def same_origin(first, second):
+    """Compare HTTP(S) origins using normalized scheme, hostname, and port."""
+    try:
+        left = urlsplit(str(first or "").strip())
+        right = urlsplit(str(second or "").strip())
+        left_scheme = left.scheme.lower()
+        right_scheme = right.scheme.lower()
+        if left_scheme not in ("http", "https") or right_scheme not in ("http", "https"):
+            return False
+        left_port = left.port if left.port is not None else (443 if left_scheme == "https" else 80)
+        right_port = right.port if right.port is not None else (443 if right_scheme == "https" else 80)
+        return (
+            left_scheme == right_scheme
+            and (left.hostname or "").lower() == (right.hostname or "").lower()
+            and left_port == right_port
+        )
+    except ValueError:
+        return False
+
+
 def validate_target_path(value):
     """Keep target routes relative and free of query-string credentials."""
     raw = str(value or "/").strip()

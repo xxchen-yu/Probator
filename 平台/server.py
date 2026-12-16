@@ -9,8 +9,11 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import hmac
 import math
 import os
+import secrets as secrets_mod
 import sys
 import threading
 import time
@@ -21,14 +24,14 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
-from fastapi import Body, FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
+from fastapi import Body, FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from core import audit as audit_mod, calibration, compare as compare_mod, coverage as coverage_mod, diff, evidence as evidence_mod, metrics, reduce as reduce_mod, relations, runner, stability as stability_mod, store
 from core.adapters import AdapterError, _dig, build_adapter
 from core import reviews, benchmark, connection, state_lab
-from core.security import redact, validate_target_path, validate_target_url
+from core.security import redact, same_origin, validate_target_path, validate_target_url
 from api_reviews import (
     case_reviews,
     export_case_review,
@@ -55,27 +58,137 @@ app.include_router(benchmark_router)
 app.include_router(experiments_router)
 app.include_router(reviews_router)
 
-# 可选的本机令牌：设置环境变量 PLATFORM_TOKEN 后，所有 /api 写入与配置读取都需要
-# 请求头 X-Platform-Token。默认不设 = 与旧行为一致（只绑定 127.0.0.1 时足够）。
+# 可选的本机令牌：设置环境变量 PLATFORM_TOKEN 后，/api 与页面需要请求头
+# X-Platform-Token，或先通过 /auth/login 换取独立签名会话 Cookie。
+# 默认不设 = 与旧行为一致（只绑定 127.0.0.1 时足够）。
 # 平台默认只监听 127.0.0.1；一旦改成 0.0.0.0 或放到内网，必须同时设置 PLATFORM_TOKEN。
 PLATFORM_TOKEN = os.getenv("PLATFORM_TOKEN", "").strip()
+PLATFORM_SESSION_COOKIE = "platform_session"
+PLATFORM_SESSION_TTL = 12 * 60 * 60
+
+
+def _token_matches(value):
+    if not PLATFORM_TOKEN or not isinstance(value, str) or not value:
+        return False
+    return hmac.compare_digest(value.encode("utf-8"), PLATFORM_TOKEN.encode("utf-8"))
+
+
+def _session_signature(payload):
+    return hmac.new(
+        PLATFORM_TOKEN.encode("utf-8"),
+        payload.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def _new_session_cookie():
+    expires = str(int(time.time()) + PLATFORM_SESSION_TTL)
+    payload = "%s.%s" % (expires, secrets_mod.token_urlsafe(24))
+    return "%s.%s" % (payload, _session_signature(payload))
+
+
+def _valid_session_cookie(value):
+    if not PLATFORM_TOKEN or not isinstance(value, str):
+        return False
+    parts = value.split(".")
+    if len(parts) != 3:
+        return False
+    expires, nonce, signature = parts
+    if not nonce or not expires.isascii() or not expires.isdigit() or len(expires) > 16:
+        return False
+    payload = "%s.%s" % (expires, nonce)
+    expected = _session_signature(payload).encode("utf-8")
+    if not hmac.compare_digest(signature.encode("utf-8"), expected):
+        return False
+    return int(expires) >= int(time.time())
+
+
+def _public_token_path(path):
+    if path in ("/health", "/auth/login", "/auth/session"):
+        return True
+    return path.startswith("/static/") and not path.lower().endswith(".html")
+
+
+def _safe_next_path(value):
+    raw = str(value or "/")
+    if not raw.startswith("/") or raw.startswith("//") or "\\" in raw or any(ch in raw for ch in "\r\n"):
+        return "/"
+    return raw
+
+
+def _login_page(status_code=401):
+    markup = """<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Probator · 访问验证</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f6f9;color:#171e2b;font:15px/1.6 -apple-system,"Segoe UI",sans-serif}
+main{width:min(420px,calc(100% - 32px));background:#fff;border:1px solid #dce2eb;border-radius:14px;padding:28px;box-shadow:0 12px 35px rgba(30,50,90,.08)}
+h1{margin:0 0 8px;font-size:22px}p{margin:0 0 18px;color:#505c70}
+label{display:block;font-weight:600;margin-bottom:6px}input{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #cfd7e5;border-radius:8px;font:inherit}
+button{margin-top:14px;width:100%;padding:10px 14px;border:0;border-radius:8px;background:#2f6bed;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#msg{min-height:24px;margin-top:10px;color:#a52323}
+</style>
+</head>
+<body>
+<main>
+<h1>Probator 访问验证</h1>
+<p>请输入平台管理员提供的访问令牌。令牌只用于验证，不会被写入页面 Cookie。</p>
+<form id="loginForm">
+<label for="token">访问令牌</label>
+<input id="token" type="password" autocomplete="current-password" autofocus required>
+<button type="submit">进入平台</button>
+<div id="msg" role="alert"></div>
+</form>
+</main>
+<script>
+document.getElementById('loginForm').addEventListener('submit', async function(event){
+  event.preventDefault();
+  var message = document.getElementById('msg');
+  message.textContent = '正在验证…';
+  try {
+    var response = await fetch('/auth/session', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({token: document.getElementById('token').value, next: location.pathname + location.search})
+    });
+    var data = {};
+    try { data = await response.json(); } catch (ignore) {}
+    if (!response.ok) {
+      message.textContent = data.detail || '令牌无效';
+      return;
+    }
+    location.assign(data.next || '/');
+  } catch (error) {
+    message.textContent = '验证请求失败，请确认平台服务可用';
+  }
+});
+</script>
+</body>
+</html>"""
+    return HTMLResponse(
+        markup,
+        status_code=status_code,
+        headers={
+            "Cache-Control": "no-store",
+            "X-Frame-Options": "DENY",
+        },
+    )
 
 
 @app.middleware("http")
 async def _token_guard(request, call_next):
-    if PLATFORM_TOKEN and request.url.path.startswith("/api"):
-        supplied = request.headers.get("X-Platform-Token") or request.cookies.get("platform_token")
-        if supplied != PLATFORM_TOKEN:
+    path = request.url.path
+    if PLATFORM_TOKEN and not _public_token_path(path):
+        supplied = request.headers.get("X-Platform-Token")
+        if not _token_matches(supplied) and not _valid_session_cookie(request.cookies.get(PLATFORM_SESSION_COOKIE)):
+            if request.method in ("GET", "HEAD") and not path.startswith("/api"):
+                return _login_page()
             return PlainTextResponse("unauthorized", status_code=401)
     return await call_next(request)
 
-
-def _set_platform_cookie(response):
-    """Let the same-origin bundled UI use a local platform token safely."""
-    if PLATFORM_TOKEN:
-        response.set_cookie("platform_token", PLATFORM_TOKEN, httponly=True,
-                            samesite="strict", path="/")
-    return response
 
 WEB_DIR = os.path.join(BASE_DIR, "web")
 if os.path.isdir(WEB_DIR):
@@ -96,6 +209,33 @@ def platform_health():
     return {"service": "probator", "status": "ok", "instance": os.getenv("PROBATOR_INSTANCE", "")}
 
 
+@app.get("/auth/login", response_class=HTMLResponse)
+def login_page():
+    if not PLATFORM_TOKEN:
+        return HTMLResponse('<p>平台未启用访问令牌。<a href="/">进入平台</a></p>')
+    return _login_page(status_code=200)
+
+
+@app.post("/auth/session")
+def create_platform_session(request: Request, payload: Dict[str, Any] = Body(default={})):
+    if not PLATFORM_TOKEN:
+        return {"ok": True, "next": "/"}
+    payload = payload if isinstance(payload, dict) else {}
+    if not _token_matches(payload.get("token")):
+        raise HTTPException(status_code=401, detail="访问令牌无效")
+    response = JSONResponse({"ok": True, "next": _safe_next_path(payload.get("next"))})
+    response.set_cookie(
+        PLATFORM_SESSION_COOKIE,
+        _new_session_cookie(),
+        max_age=PLATFORM_SESSION_TTL,
+        httponly=True,
+        samesite="strict",
+        secure=request.url.scheme == "https",
+        path="/",
+    )
+    return response
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
     path = os.path.join(WEB_DIR, "index.html")
@@ -103,14 +243,14 @@ def index():
         return HTMLResponse("<h1>前端未就绪</h1>", status_code=500)
     with open(path, "r", encoding="utf-8") as file:
         # 无构建步骤；禁用页面缓存，以便刷新后获取新的静态资源版本。
-        return _set_platform_cookie(HTMLResponse(
+        return HTMLResponse(
             file.read(),
             headers={
                 "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
                 "Pragma": "no-cache",
                 "Expires": "0",
             },
-        ))
+        )
 
 
 # ---------------------------------------------------------------- 元信息
@@ -118,7 +258,7 @@ def index():
 @app.get("/evidence", response_class=HTMLResponse)
 def evidence_page():
     with open(os.path.join(WEB_DIR, "evidence.html"), encoding="utf-8") as source:
-        return _set_platform_cookie(HTMLResponse(source.read(), headers={"Cache-Control": "no-store"}))
+        return HTMLResponse(source.read(), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/evidence")
@@ -136,14 +276,14 @@ def evidence_artifact(name: str):
 
 @app.get("/experiments", response_class=HTMLResponse)
 def experiments_page():
-    return _set_platform_cookie(FileResponse(os.path.join(WEB_DIR, "experiments.html"),
-                                              headers={"Cache-Control": "no-store"}))
+    return FileResponse(os.path.join(WEB_DIR, "experiments.html"),
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/state-lab", response_class=HTMLResponse)
 def state_lab_page():
-    return _set_platform_cookie(FileResponse(os.path.join(WEB_DIR, "state-lab.html"),
-                                              headers={"Cache-Control": "no-store"}))
+    return FileResponse(os.path.join(WEB_DIR, "state-lab.html"),
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/state-lab/run")
@@ -163,8 +303,8 @@ def run_state_lab(payload: Dict[str, Any] = Body(...)):
 
 @app.get("/validation", response_class=HTMLResponse)
 def validation_page():
-    return _set_platform_cookie(FileResponse(os.path.join(WEB_DIR, "validation.html"),
-                                              headers={"Cache-Control": "no-store"}))
+    return FileResponse(os.path.join(WEB_DIR, "validation.html"),
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/runs/{run_id}/coverage")
@@ -398,7 +538,11 @@ def get_config():
 def post_config(payload: Dict[str, Any] = Body(...)):
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="配置必须是对象")
-    return store.public_config(store.update_public_config(payload))
+    try:
+        updated = store.update_public_config(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return store.public_config(updated)
 
 
 # ---------------------------------------------------------------- AI 模型设置
@@ -412,7 +556,14 @@ def get_llm_config():
 def set_llm_config(payload: Dict[str, Any] = Body(...)):
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="请求体必须是对象")
-    store.save_secrets(payload)
+    cleaned = dict(payload)
+    raw_url = cleaned.get("api_url")
+    if raw_url is not None and str(raw_url).strip():
+        try:
+            cleaned["api_url"] = validate_target_url(raw_url)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="模型接口地址无效：%s" % exc) from exc
+    store.save_secrets(cleaned)
     return {"saved": True, **store.public_llm_config()}
 
 
@@ -421,11 +572,32 @@ def test_llm_config(payload: Dict[str, Any] = Body(default={})):
     """用当前（或临时传入的）配置发一次最小请求，验证地址与密钥可用。"""
     import urllib.error
 
+    payload = payload if isinstance(payload, dict) else {}
     secrets = store.load_secrets()
-    api_url = store._normalize_chat_url((payload or {}).get("api_url") or secrets.get("api_url"))
-    model = (payload or {}).get("model") or secrets.get("model")
-    api_key = (payload or {}).get("api_key") or secrets.get("api_key") \
-        or os.getenv("JUDGE_API_KEY") or os.getenv("MODEL_API_KEY")
+    try:
+        saved_url = store._normalize_chat_url(validate_target_url(
+            secrets.get("api_url") or store.DEFAULT_LLM["api_url"]))
+    except ValueError as exc:
+        return {"ok": False, "error": "已保存的接口地址无效：%s" % exc}
+    raw_url = payload.get("api_url")
+    if raw_url not in (None, ""):
+        if not isinstance(raw_url, str):
+            return {"ok": False, "error": "接口地址必须是字符串"}
+        try:
+            api_url = store._normalize_chat_url(validate_target_url(raw_url))
+        except ValueError as exc:
+            return {"ok": False, "error": "接口地址无效：%s" % exc}
+    else:
+        api_url = saved_url
+    explicit_key = str(payload.get("api_key") or "").strip()
+    reusable = same_origin(api_url, saved_url)
+    if not reusable and not explicit_key:
+        return {"ok": False, "error": "更换接口地址测试时必须重新填写 API Key"}
+    model = payload.get("model") or secrets.get("model")
+    fallback_key = (
+        secrets.get("api_key") or os.getenv("JUDGE_API_KEY") or os.getenv("MODEL_API_KEY")
+    ) if reusable else ""
+    api_key = explicit_key or fallback_key
     if not api_key:
         return {"ok": False, "error": "未填写 API Key"}
 
@@ -475,7 +647,15 @@ def _target_headers(payload):
         raise HTTPException(status_code=400, detail="请求头须为字符串键值对象")
     headers = dict(raw_headers)
     if (payload or {}).get("use_llm_key") and not any(k.lower() == "authorization" for k in headers):
-        saved = (store.load_secrets().get("api_key")
+        saved_config = store.load_secrets()
+        try:
+            target_url = validate_target_url((payload or {}).get("base_url"))
+            saved_url = validate_target_url(saved_config.get("api_url"))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="复用模型密钥时必须提供有效的同源接口地址") from exc
+        if not same_origin(target_url, saved_url):
+            raise HTTPException(status_code=400, detail="复用模型密钥时目标接口必须与已配置模型同源")
+        saved = (saved_config.get("api_key")
                  or os.getenv("JUDGE_API_KEY") or os.getenv("MODEL_API_KEY"))
         if saved:
             headers["Authorization"] = "Bearer " + saved
@@ -757,6 +937,8 @@ def calibration_latest():
 @app.get("/api/calibrate/{calib_id}/progress")
 def calibration_progress(calib_id: str):
     """先查内存，再查落盘快照——服务重启后仍能读到上次结果。"""
+    if not calibration.valid_snapshot_id(calib_id):
+        raise HTTPException(status_code=404, detail="校准任务不存在")
     state = CALIBRATION.get(calib_id)
     if state:
         return state

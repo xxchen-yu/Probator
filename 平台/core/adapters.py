@@ -26,6 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from .model_api import normalize_usage
+from .safe_http import open_url
 from .security import credential_values, redact, validate_target_path, validate_target_url
 
 
@@ -278,11 +279,14 @@ class BaseAdapter(object):
         request = urllib.request.Request(url, data=data, headers=headers, method=method)
         started = time.perf_counter()
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with open_url(request, timeout=self.timeout) as response:
                 raw = response.read().decode("utf-8", errors="replace")
                 status = response.status
         except urllib.error.HTTPError as exc:
-            raw = exc.read().decode("utf-8", errors="replace")
+            try:
+                raw = exc.read().decode("utf-8", errors="replace")
+            finally:
+                exc.close()
             return exc.code, raw, (time.perf_counter() - started) * 1000, "HTTP %s" % exc.code
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             return 0, "", (time.perf_counter() - started) * 1000, "连接失败（%s）" % type(exc).__name__
@@ -374,7 +378,7 @@ class HttpJsonAdapter(BaseAdapter):
         started = time.perf_counter()
         events = []
         event_name = None
-        with urllib.request.urlopen(request, timeout=self.timeout) as response:
+        with open_url(request, timeout=self.timeout) as response:
             for raw_line in response:
                 line = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")
                 if line.startswith("event:"):
@@ -408,6 +412,7 @@ class HttpJsonAdapter(BaseAdapter):
         try:
             events, elapsed = self._http_stream(self._url(self.cfg.get("chat_path") or "/chat"), body)
         except urllib.error.HTTPError as exc:
+            exc.close()
             return self._redact({"ok": False, "status_code": exc.code, "answer": "", "trace": [], "citations": [],
                                  "latency_ms": 0, "engine": "", "fault_profile": "",
                                  "error": "HTTP %s" % exc.code, "raw": {}})
@@ -426,6 +431,10 @@ class HttpJsonAdapter(BaseAdapter):
 
         trace_from_messages = bool(self.cfg.get("trace_from_messages"))
         for name, obj in events:
+            if name == error_cfg.get("event"):
+                error_text = str(_dig(obj, error_cfg.get("field") or "message", "") or "").strip()
+                error_text = error_text or "SSE 返回错误事件"
+                break
             if trace_from_messages and name == "message" and isinstance(obj, dict):
                 inner = obj.get("content")
                 if isinstance(inner, dict):
@@ -447,8 +456,6 @@ class HttpJsonAdapter(BaseAdapter):
                 model = obj.get("model") or {}
                 if isinstance(model, dict) and model.get("name"):
                     model_info = str(model.get("name"))
-            elif name == error_cfg.get("event"):
-                error_text = str(_dig(obj, error_cfg.get("field") or "message", "") or "")
 
         answer = "".join(chunks).strip()
 
@@ -488,7 +495,7 @@ class HttpJsonAdapter(BaseAdapter):
 
         latency = totals.get("duration_ms") if isinstance(totals, dict) else None
         return self._redact({
-            "ok": bool(answer),
+            "ok": bool(answer) and not error_text,
             "status_code": 200,
             "answer": answer,
             "trace": trace,

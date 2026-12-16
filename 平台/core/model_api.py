@@ -5,6 +5,8 @@ import urllib.request
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+from .safe_http import open_url
+
 
 _meter = ContextVar('model_meter', default=None)
 
@@ -94,7 +96,7 @@ def _send(url, body, api_key, timeout):
         headers["Authorization"] = "Bearer " + api_key
     request = urllib.request.Request(url, data=json.dumps(wire, ensure_ascii=False).encode("utf-8"),
                                      headers=headers, method="POST")
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with open_url(request, timeout=timeout) as response:
         try:
             raw = response.read().decode("utf-8")
         except http.client.HTTPException as exc:
