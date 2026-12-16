@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Probator · 判定验证</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/validation.css">
+<script defer src="/static/validation.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/">Probator</a><span>判定验证</span><a class="back" href="/">返回测试工作台</a></header>
+<main>
+<div class="page-head"><div><h1>判定验证与参考集</h1><p>审核固定响应，检查平台的误报、漏报与证据缺口。</p></div><a href="/evidence">查看历史实验</a></div>
+<p class="notice">人工复核用于验证判定质量，日常测试可独立运行。历史真实响应与合成挑战分别统计，未审核样本不计准确率。</p>
+<div id="message" class="message" role="status" aria-live="polite">正在加载冻结参考集…</div><div id="summary"></div>
+<nav class="tabs" aria-label="验证工作区"><button type="button" data-tab="review" aria-pressed="true">独立审核</button><button type="button" data-tab="compare" aria-pressed="false">固定响应对照</button><button type="button" data-tab="scenarios" aria-pressed="false">业务场景</button></nav>
+<section id="review" class="tab-panel" aria-label="独立审核">
+<div class="section-head"><div><h2>先看证据，再给结论</h2><p>此处隐藏平台判断与其他人的标签。各自完成后可导出审核包，再统一导入。</p></div></div>
+<div class="controls"><label>审核者姓名或代号<input id="reviewer" maxlength="80" autocomplete="off"></label><label>样本分区<select id="reviewSplit"><option value="pilot">首批试审 · 10 条</option><option value="all">全部样本</option><option value="development">调试集</option><option value="validation">最终验证集</option></select></label><button id="exportPacket" type="button">导出审核包</button><button id="importPacket" type="button">读取已填写审核包</button><input type="file" id="packetFile" accept=".json,application/json" hidden></div>
+<p class="note">结论：满足契约 / 明确违反 / 证据不足。填写依据及证据位置。草稿保留在当前标签页，离开前请导出。审核者身份与独立性由本人声明。</p>
+<div class="review-layout"><div class="sample-rail"><label for="sampleSearch">搜索输入或样本编号</label><input id="sampleSearch" type="search" placeholder="编号、输入、能力"><div id="sampleList" class="sample-list" aria-label="参考样本"></div></div><article id="sampleDetail" class="sample-detail"></article></div>
+<label class="human-declaration"><input type="checkbox" id="humanDeclaration"> 我已独立人工审核，未用平台或模型结论代替判断。</label>
+<div class="review-footer"><span id="draftStatus"></span><button id="clearDrafts" type="button">清空本地草稿</button><button id="submitLabels" class="primary" type="button">提交当前审核包</button></div>
+</section>
+<section id="compare" class="tab-panel" aria-label="固定响应对照" hidden>
+<div class="section-head"><div><h2>同一批响应，比较三种判定范围</h2><p>回答规则 → 回答与结构化规则 → 回答、结构与轨迹规则。关闭 L2，不再次请求 Agent。“范围内未见违反”仅代表所列规则，完整业务契约由人工独立判断。</p></div></div>
+<div class="controls"><label>运行分区<select id="runSplit"><option value="development">调试集 · 24 条</option><option value="validation">最终验证集 · 36 条</option></select></label><button class="primary" id="runCompare" type="button">运行固定响应对照</button><button id="refreshOverview" type="button">刷新人工标签</button></div>
+<p class="note">最终验证需先完成人工标签并处理分歧。每次报告固定数据哈希、标签版本和判定器源码哈希，历史报告保留。</p>
+<details class="method-note"><summary>完成独立审核后：查看已提交意见与分歧</summary><p>这里会显示其他人的意见。请先完成独立判断。分歧讨论后，以原审核者代号提交修订，旧意见继续保留。</p><button type="button" id="loadLabelHistory">读取人工意见历史</button><div id="labelHistory"></div></details>
+<div id="reportHistory" class="history"></div><div id="report"></div>
+<details class="method-note"><summary>分母与证据不足如何计算</summary><p>误报分母为全部人工“满足契约”，漏报分母为全部人工“明确违反”。平台证据不足单列，包含在这两个分母中，因此必须同时看弃权和判断覆盖率。另列排除平台弃权后的条件误报、漏报率。未审核、人工证据不足和分歧不计准确率。条件准确率仅在人工可判断且平台作出二元结论的交集计算。</p><p>同一输入家族的样本可能相关。内置参考集的最终验证部分均为合成挑战。结果不能当成真实业务总体准确率。查看最终验证结果后继续调参，需要建立新的未见验证集。</p></details>
+<div id="referenceRelations"><h2 class="separated">关系测试的额外发现</h2><p class="note">以下为另一个独立实验：6 组固定合成配对，比较“单条字段完整性检查”和“等价输入参数关系”。只说明这项关系可补充什么，不代表真实 Agent 新发现，不加入 60 条样本的分母。</p><button id="runRelations" type="button">回放关系对照</button><div id="relationResult"></div></div>
+</section>
+<section id="scenarios" class="tab-panel" aria-label="业务场景" hidden><h2>复用现有的两个开源 Agent</h2><p>新增业务规则和正常、异常对照；固定响应验证与真实目标执行分别留证。</p><div id="scenarioList"></div></section>
+</main></body></html>

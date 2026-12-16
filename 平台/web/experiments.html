@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Probator · 测试实验与运行复盘</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/validation.css"><link rel="stylesheet" href="/static/experiments.css">
+<script defer src="/static/experiments.js"></script></head>
+<body><header><a class="brand" href="/">Probator</a><span>测试实验</span><a href="/static/field.html">跨行业实测</a><a class="back" href="/">返回测试工作台</a></header>
+<main><div class="page-head"><div><h1>测试实验与运行复盘</h1><p>验证判定器能发现哪些错误，追溯每一次采样。</p></div><a href="/validation">独立审核与参考集</a></div>
+<nav class="tabs" aria-label="实验类型"><button data-page="mutation" aria-pressed="true">变异测试</button><button data-page="schedule" aria-pressed="false">调度对照</button><button data-page="history" aria-pressed="false">运行复盘</button></nav>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+<section class="tab-panel" id="mutation"><div class="section-head"><div><h2>逐个注入故障</h2><p>本地合成轨迹与隔离的 SQLite 工单。每对使用同一份用例，关闭语义裁判。</p></div><button class="primary" id="mutate">重新实验</button></div><div id="mutants"></div></section>
+<section class="tab-panel" id="schedule" hidden><h2>同一预算能发现多少失败用例？</h2><p>先在独立数据库执行全部 7 个场景，再逐步公开选中的记录。固定顺序把 5 个业务故障放在前面，结果受顺序影响。采集缺失单列。</p>
+<div id="faults" class="checks"></div><div class="controls"><label>选例预算<input type="number" id="budget" value="5" min="1" max="7" step="1"></label><label class="opt"><input type="checkbox" id="ai">模型选例，最多 3 次</label><button class="primary" id="compare">运行对照</button></div>
+<p class="note">启用后向已配置模型发送合成候选和已选历史。模型选择无效时回退本地策略。</p><div id="comparison"></div></section>
+<section class="tab-panel" id="history" hidden><div class="section-head"><div><h2>历史采样与证据</h2><p>读取本机归档，不重新请求待测目标。</p></div><a id="original" hidden>打开原报告</a></div>
+<div class="controls"><label>选择运行<select id="run"></select></label><button class="primary" id="load">读取归档</button></div>
+<div id="archive"></div><div id="captures"></div></section>
+</main></body></html>

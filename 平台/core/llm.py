@@ -10,8 +10,8 @@ import json
 import os
 import re
 import urllib.error
-import urllib.request
 from .model_api import request_model
+from .security import redact
 
 # ---------------------------------------------------------------- 异常
 
@@ -56,9 +56,9 @@ def post_json(url, body, api_key, timeout):
         return request_model(url, body, api_key, timeout)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:400]
-        raise LLMError("模型接口返回 %s：%s" % (exc.code, detail))
+        raise LLMError("模型接口返回 %s：%s" % (exc.code, redact(detail, (api_key,))))
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-        raise LLMError("模型接口连接失败：%s" % exc)
+        raise LLMError("模型接口连接失败（%s）" % type(exc).__name__)
 
 
 def extract_json_array(text):

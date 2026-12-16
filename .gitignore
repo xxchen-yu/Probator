@@ -9,6 +9,7 @@
 !.env.template
 .secrets.json
 .secrets.*.json
+.target-secrets.json
 !.secrets.json.example
 credentials.json
 service-account*.json
@@ -107,6 +108,9 @@ _backup/
 /平台/logs/
 /平台/.impeccable/
 /平台/.runtime/
+/平台/.test-tmp/
+/平台/review_data/
+/平台/benchmark_data/
 /待测智能体/.runtime/
 
 # Editor and operating system
@@ -114,3 +118,4 @@ _backup/
 .idea/
 .DS_Store
 Thumbs.db
+/平台/cases/regression-*.json*

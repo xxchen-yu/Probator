@@ -32,7 +32,7 @@ def _case_status(run):
     for record in run.get("results") or []:
         cid = record.get("id")
         if cid:
-            status[cid] = bool(record.get("passed"))
+            status[cid] = None if record.get("status") == "incomplete" else bool(record.get("passed"))
     return status
 
 
@@ -46,6 +46,8 @@ def compare_runs(runs):
     warning = None
     if len(case_files) > 1:
         warning = "用例集不一致（%s），仅对交集用例做逐例比较" % "、".join(sorted(str(item) for item in case_files))
+    if any((run.get("summary") or {}).get("incomplete") for run in runs):
+        warning = "；".join(filter(None, [warning, "存在执行未完成记录，不形成完整分数或逐例胜负"]))
 
     base = runs[0]
     base_status = _case_status(base)
@@ -77,7 +79,8 @@ def compare_runs(runs):
             "flaky": summary.get("flaky"),
             "dimensions": _dimension_of(run),
         })
-    ranking = sorted(rows, key=lambda item: -(item.get("score") or 0))
+    ranking = sorted((row for row in rows if row.get("score") is not None),
+                     key=lambda item: -item["score"])
 
     # 逐例胜负：相对基准，本运行唯一通过 / 唯一失败
     per_case = []
@@ -91,6 +94,8 @@ def compare_runs(runs):
         only_pass, only_fail = [], []
         for item in per_case:
             flags = item["passed"]
+            if any(flag is None for flag in flags):
+                continue
             if flags[index] and not any(flag for j, flag in enumerate(flags) if j != index):
                 only_pass.append(item["case_id"])
             if (not flags[index]) and all(flag for j, flag in enumerate(flags) if j != index):

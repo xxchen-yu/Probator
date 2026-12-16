@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Probator · 业务状态对照实验</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/validation.css">
+  <link rel="stylesheet" href="/static/state-lab.css">
+  <script defer src="/static/state-lab.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/">Probator</a><span>业务状态对照实验</span><a class="back" href="/">返回测试工作台</a></header>
+<main>
+  <div class="page-head"><div><h1>报修工单核验</h1>
+    <p>用相同请求和初始数据执行两次，对照智能体的回答、工具记录和实际写入的工单。</p></div>
+    <button id="download" hidden>导出实验 JSON</button></div>
+  <form id="settings">
+    <label>候选组关闭的故障<select id="disable">
+      <option value="duplicate">重复写入</option><option value="drop">漏写工单</option>
+      <option value="stale">沿用旧房间</option><option value="overwrite">误改原工单</option>
+      <option value="cancel">取消后仍建单</option><option value="blind">操作后采集缺失</option>
+    </select></label>
+    <label>选例上限<select id="budget"><option value="7">全部 7 条</option><option value="5">5 条</option><option value="3">3 条</option><option value="1">1 条</option></select></label>
+    <label class="opt"><input id="model" type="checkbox">模型辅助选例（最多 3 次，可能计费）</label>
+    <button class="primary" id="run" type="submit">运行对照实验</button>
+  </form>
+  <p class="note" id="scope">本地合成实验。两组使用独立 SQLite 数据库，基线启用全部六种故障。模型默认关闭，开启后仅发送候选标题、风险标签和合成测试结果。 <a href="/?target=campus-clean&amp;cases=ticket_state.json&amp;judge=off">在工作台加载校园智能体核验用例</a></p>
+  <div id="message" role="status" aria-live="polite"></div>
+  <section id="results" hidden>
+    <div class="section-head"><h2 id="heading"></h2><span class="note" id="usage"></span></div>
+    <div id="summary"></div>
+    <div class="workspace">
+      <nav aria-label="按执行顺序查看场景" id="list"></nav>
+      <article id="detail" aria-live="polite"></article>
+    </div>
+  </section>
+</main>
+</body></html>

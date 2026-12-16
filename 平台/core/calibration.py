@@ -21,7 +21,7 @@ import json
 import os
 import uuid
 
-from . import runner, store
+from . import runner
 
 # 每个变异体只破坏一个能力，因此只应当影响特定维度
 PROFILE_SPECS = [

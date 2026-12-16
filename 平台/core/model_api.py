@@ -1,6 +1,36 @@
 """Shared model transport: Chat Completions and Responses, including tool calls."""
+import http.client
 import json
 import urllib.request
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+
+_meter = ContextVar('model_meter', default=None)
+
+
+def normalize_usage(raw):
+    if not isinstance(raw, dict):
+        return None
+    result = {'input_tokens': raw.get('input_tokens', raw.get('prompt_tokens')),
+              'output_tokens': raw.get('output_tokens', raw.get('completion_tokens')),
+              'calls': raw.get('calls', 1), 'unknown': raw.get('unknown', 0), 'errors': raw.get('errors', 0)}
+    if any(type(v) is not int or not 0 <= v <= 10**12 for v in result.values()):
+        return None
+    if max(result['errors'], result['unknown']) > result['calls'] or (
+            not result['calls'] and (result['input_tokens'] or result['output_tokens'])):
+        return None
+    return result
+
+
+@contextmanager
+def measure():
+    stats = dict(calls=0, errors=0, input_tokens=0, output_tokens=0, unknown=0)
+    token = _meter.set(stats)
+    try:
+        yield stats
+    finally:
+        _meter.reset(token)
 
 
 def responses_body(body):
@@ -37,6 +67,26 @@ def completion_response(payload):
 
 
 def request_model(url, body, api_key, timeout=60):
+    stats = _meter.get()
+    if stats is None:
+        return _send(url, body, api_key, timeout)
+    stats['calls'] += 1
+    try:
+        result = _send(url, body, api_key, timeout)
+    except Exception:
+        stats['errors'] += 1
+        stats['unknown'] += 1
+        raise
+    usage = normalize_usage(result.get('usage')) if isinstance(result, dict) else None
+    if not usage or usage['unknown']:
+        stats['unknown'] += 1
+    else:
+        for key in ('input_tokens', 'output_tokens'):
+            stats[key] += usage[key]
+    return result
+
+
+def _send(url, body, api_key, timeout):
     is_responses = str(url).rstrip("/").endswith("/responses")
     wire = responses_body(body) if is_responses else body
     headers = {"Content-Type": "application/json"}
@@ -45,7 +95,10 @@ def request_model(url, body, api_key, timeout=60):
     request = urllib.request.Request(url, data=json.dumps(wire, ensure_ascii=False).encode("utf-8"),
                                      headers=headers, method="POST")
     with urllib.request.urlopen(request, timeout=timeout) as response:
-        raw = response.read().decode("utf-8")
+        try:
+            raw = response.read().decode("utf-8")
+        except http.client.HTTPException as exc:
+            raise urllib.error.URLError("模型响应中断，请检查网络或切换到归档回放") from exc
         content_type = response.headers.get("Content-Type", "")
     if "text/event-stream" in content_type or raw.lstrip().startswith("event:"):
         completed = None

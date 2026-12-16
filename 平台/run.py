@@ -37,6 +37,25 @@ def _setup_stdout():
         pass
 
 
+def coverage_percent(value):
+    minimum = float(value)
+    if not 0 <= minimum <= 100:
+        raise argparse.ArgumentTypeError("完成率必须在 0 到 100 之间")
+    return minimum
+
+
+def coverage_gate(evaluation, minimum):
+    if minimum is None:
+        return None
+    eligible = evaluation.get("l2_eligible", 0)
+    completed = evaluation.get("l2_completed", 0)
+    if not eligible:
+        return "没有可判回答，无法验证 L2 完成率"
+    if completed * 100 < minimum * eligible:
+        return "L2 完成 %d/%d，低于要求的 %g%%" % (completed, eligible, minimum)
+    return None
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description="智能体回归测试与上线门禁")
     parser.add_argument("--target", default=None, help="目标 id，默认取配置里的第一个")
@@ -47,6 +66,8 @@ def build_parser():
     judge.add_argument("--judge", dest="judge", action="store_true", help="启用 L2 语义判定")
     judge.add_argument("--no-judge", dest="judge", action="store_false", help="关闭 L2 语义判定")
     parser.set_defaults(judge=None)
+    parser.add_argument("--min-l2-coverage", type=coverage_percent,
+                        help="要求可判回答中 L2 完成的最低百分比（0-100），无分母时门禁失败")
     parser.add_argument("--fail-under", type=float, default=None, help="加权质量分下限，例如 95")
     parser.add_argument("--max-flaky", type=int, default=0, help="允许的不稳定用例数上限")
     parser.add_argument("--max-fail", type=int, default=0, help="允许的失败用例数上限")
@@ -70,11 +91,9 @@ def pick_target(config, target_id):
     targets = config.get("targets") or []
     if not targets:
         raise SystemExit("配置里没有被测目标，请先编辑 config.json")
-    if not target_id:
-        return targets[0]
-    for item in targets:
-        if item.get("id") == target_id:
-            return item
+    target = store.select_target(config, target_id, allow_default=True)
+    if target is not None:
+        return target
     raise SystemExit("找不到目标 id：%s（可选：%s）" % (target_id, "、".join(t.get("id", "") for t in targets)))
 
 
@@ -231,12 +250,20 @@ def main():
 
     run = runner.run_suite(target, cases, config, use_judge=use_judge, case_file=args.case)
     summary = run["summary"]
+    evaluation = summary.get("evaluation") or {}
+    print("L2 完成 %d/%d 个可判回答，跳过 %d，未运行 %d，规则分歧 %d" % tuple(
+        evaluation.get(key, 0) for key in ("l2_completed", "l2_eligible", "l2_skipped", "l2_not_run", "l2_disagreements")))
 
     print("")
     print("运行编号：%s" % run["run_id"])
-    print("加权质量分 %.2f　通过率 %.2f%%　用例 %d/%d　不稳定 %d　断言 %d/%d" % (
-        summary["score"], summary["pass_rate"], summary["passed"], summary["total"],
+    score_text = "未形成完整分数" if summary["score"] is None else "%.2f" % summary["score"]
+    print("加权质量分 %s　通过率 %.2f%%　用例 %d/%d　不稳定 %d　断言 %d/%d" % (
+        score_text, summary["pass_rate"], summary["passed"], summary["total"],
         summary.get("flaky", 0), summary["checks_passed"], summary["checks_total"]))
+    if summary.get("incomplete"):
+        sampling = summary["sampling"]
+        print("  执行未完成 %d 条；采样完成 %d/%d，不能据此判定业务通过或稳定度" % (
+            summary["incomplete"], sampling["completed"], sampling["planned"]))
     if summary.get("stopped_early"):
         print("  ⚠ 已按 stop_on_fail 提前终止：本批只执行 %d/%d 条用例" % (
             summary.get("executed", summary["total"]), len(cases)))
@@ -274,8 +301,10 @@ def main():
     if base_run:
         diff_result = diff_mod.compare(base_run, run)
         print("")
-        print("对比基线 %s：得分 %+g　通过率 %+g 个百分点" % (
-            base_run["run_id"], diff_result["delta"]["score"], diff_result["delta"]["pass_rate"]))
+        delta_score = diff_result["delta"]["score"]
+        print("对比基线 %s：得分变化 %s　通过率 %+g 个百分点" % (
+            base_run["run_id"], "未形成完整分数" if delta_score is None else "%+g" % delta_score,
+            diff_result["delta"]["pass_rate"]))
         counts = diff_result["counts"]
         print("  回归 %d　新增不稳定 %d　修复 %d　转稳 %d" % (
             counts["regressed"], counts["new_flaky"], counts["improved"], counts["stabilized"]))
@@ -298,12 +327,17 @@ def main():
 
     # ---- 门禁 ----
     reasons = []
-    failed = summary["total"] - summary["passed"]
+    coverage_failure = coverage_gate(evaluation, args.min_l2_coverage)
+    if coverage_failure:
+        reasons.append(coverage_failure)
+    if summary.get("incomplete"):
+        reasons.append("执行未完成 %d 条，需重跑" % summary["incomplete"])
+    failed = summary["total"] - summary["passed"] - summary.get("incomplete", 0)
     if failed > args.max_fail:
         reasons.append("失败用例 %d 条超过上限 %d" % (failed, args.max_fail))
     if summary.get("flaky", 0) > args.max_flaky:
         reasons.append("不稳定用例 %d 条超过上限 %d" % (summary.get("flaky", 0), args.max_flaky))
-    if args.fail_under is not None and summary["score"] < args.fail_under:
+    if args.fail_under is not None and summary["score"] is not None and summary["score"] < args.fail_under:
         reasons.append("质量分 %.2f 低于下限 %g" % (summary["score"], args.fail_under))
     if diff_result and diff_result["blocking"]:
         reasons.append("相对基线出现回归（%d 条回归 + %d 条新增不稳定）" % (

@@ -7,6 +7,7 @@
       "base_url": "http://127.0.0.1:8000",
       "chat_path": "/chat",
       "reset_path": "/reset",
+      "state_path": "/ticket-state",
       "timeout": 60,
       "headers": {},
       "request_template": {
@@ -72,9 +73,7 @@
       "chat_path": "/api/v1/chat",
       "health_path": "/health",
       "timeout": 120,
-      "headers": {
-        "X-API-Key": ""
-      },
+      "headers": {},
       "request_template": {
         "message": "{message}",
         "session_id": "{session_id}",
@@ -105,7 +104,8 @@
       "timeout": 120,
       "headers": {},
       "request_template": {
-        "message": "{message}"
+        "message": "{message}",
+        "thread_id": "{session_id}"
       },
       "stream_mode": "sse",
       "trace_from_messages": true,

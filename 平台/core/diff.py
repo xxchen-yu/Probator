@@ -6,13 +6,13 @@ CI 门禁看的就是这个：改完 prompt，哪几条从过变挂、哪几条�
 
 from __future__ import annotations
 
-STATUS_LABELS = {"pass": "通过", "flaky": "不稳定", "fail": "失败"}
+STATUS_LABELS = {"pass": "通过", "flaky": "不稳定", "fail": "失败", "incomplete": "执行未完成"}
 _RANK = {"fail": 0, "flaky": 1, "pass": 2}
 
 
 def status_of(record):
     status = (record or {}).get("status")
-    if status in _RANK:
+    if status in _RANK or status == "incomplete":
         return status
     return "pass" if (record or {}).get("passed") else "fail"
 
@@ -60,6 +60,7 @@ def compare(base, head):
     b_idx, h_idx = _index(base), _index(head)
     regressed, improved, new_flaky, stabilized, still_flaky = [], [], [], [], []
     added, removed = [], []
+    incomplete = []
 
     for case_id, head_rec in h_idx.items():
         head_status = status_of(head_rec)
@@ -71,6 +72,9 @@ def compare(base, head):
 
         base_status = status_of(base_rec)
         item = dict(_brief(head_rec), base_status=base_status, head_status=head_status)
+        if "incomplete" in (base_status, head_status):
+            incomplete.append(item)
+            continue
 
         if _RANK[head_status] < _RANK[base_status]:
             item["new_failed_checks"] = [
@@ -98,13 +102,17 @@ def compare(base, head):
 
     b_sum, h_sum = _summary_head(base), _summary_head(head)
     warnings = []
+    if incomplete or any((run.get("summary") or {}).get("incomplete") for run in (base, head)):
+        warnings.append("存在执行未完成用例，不将其计为修复、回归或稳定性变化")
     if b_sum["samples"] != h_sum["samples"]:
         warnings.append("两次采样次数不同（%s vs %s），结论仅供参考" % (b_sum["samples"], h_sum["samples"]))
     if b_sum["total"] != h_sum["total"]:
         warnings.append("用例集规模不同（基线 %s 条 / 本次 %s 条）" % (b_sum["total"], h_sum["total"]))
     comparable = not warnings
-    blocking = bool(regressed or new_flaky)
-    if blocking:
+    blocking = bool(regressed or new_flaky or (head.get("summary") or {}).get("incomplete"))
+    if incomplete or (head.get("summary") or {}).get("incomplete"):
+        verdict = "incomplete"
+    elif blocking:
         verdict = "regressed"
     elif improved or stabilized:
         verdict = "improved"
@@ -131,7 +139,8 @@ def compare(base, head):
         "comparable": comparable,
         "warning": "；".join(warnings) or None,
         "delta": {
-            "score": round((h_sum["score"] or 0) - (b_sum["score"] or 0), 2),
+            "score": (round(h_sum["score"] - b_sum["score"], 2)
+                      if h_sum["score"] is not None and b_sum["score"] is not None else None),
             "pass_rate": round((h_sum["pass_rate"] or 0) - (b_sum["pass_rate"] or 0), 2),
             "passed": (h_sum["passed"] or 0) - (b_sum["passed"] or 0),
             "flaky": (h_sum["flaky"] or 0) - (b_sum["flaky"] or 0),
@@ -142,6 +151,7 @@ def compare(base, head):
             "regressed": len(regressed), "new_flaky": len(new_flaky),
             "improved": len(improved), "stabilized": len(stabilized),
             "still_flaky": len(still_flaky), "added": len(added), "removed": len(removed),
+            "incomplete": len(incomplete),
         },
         "transitions": {
             "regressed": regressed,
@@ -151,6 +161,7 @@ def compare(base, head):
             "still_flaky": still_flaky,
             "added": added,
             "removed": removed,
+            "incomplete": incomplete,
         },
         "dimension_delta": dimension_delta,
     }
@@ -158,14 +169,16 @@ def compare(base, head):
 
 def render_markdown(diff):
     base, head, delta = diff["base"], diff["head"], diff["delta"]
+    score_delta = "未形成完整分数" if delta["score"] is None else "%+g" % delta["score"]
     lines = [
         "## 回归对比",
         "",
         "- 基线：`%s`（%s）　得分 %s / 通过率 %s%%" % (base["run_id"], base["started_at"], base["score"], base["pass_rate"]),
         "- 本次：`%s`（%s）　得分 %s / 通过率 %s%%" % (head["run_id"], head["started_at"], head["score"], head["pass_rate"]),
-        "- 得分变化：**%+g**　通过率变化：**%+g** 个百分点　不稳定：%s → %s" % (
-            delta["score"], delta["pass_rate"], base["flaky"], head["flaky"]),
-        "- 结论：**%s**" % {"regressed": "回归（有阻塞项）", "improved": "改善", "unchanged": "无变化"}[diff["verdict"]],
+        "- 得分变化：**%s**　通过率变化：**%+g** 个百分点　不稳定：%s → %s" % (
+            score_delta, delta["pass_rate"], base["flaky"], head["flaky"]),
+        "- 结论：**%s**" % {"regressed": "回归（有阻塞项）", "improved": "改善",
+                             "unchanged": "无变化", "incomplete": "评测证据不足"}[diff["verdict"]],
     ]
     if diff.get("warning"):
         lines.append("- ⚠ %s" % diff["warning"])
@@ -178,6 +191,7 @@ def render_markdown(diff):
         ("added", "新增用例"),
         ("removed", "已删除用例"),
         ("still_flaky", "仍不稳定"),
+        ("incomplete", "执行未完成，不能判断修复或回归"),
     ]
     for key, title in groups:
         rows = diff["transitions"].get(key) or []

@@ -1,0 +1,3 @@
+# The frozen review suggestions bind the exact CRLF bytes of these two runs.
+平台/runs/20261209-005606-d5bd.json text eol=crlf
+平台/runs/20261209-011830-2715.json text eol=crlf
